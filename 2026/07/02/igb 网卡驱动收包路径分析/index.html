@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 7.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"example.com","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+  </script>
+
+  <meta name="description" content="在网卡收到数据包后，硬件首先会通过 DMA 将报文写入驱动提前准备好的接收缓冲区中。随后网卡触发中断，驱动在中断处理函数中调度 NAPI，由 NAPI 轮询函数 igb_poll() 进入真正的收包处理流程。在 igb_poll() 中，发送完成队列和接收队列都会被处理，其中 RX 方向的核心逻辑集中在 igb_clean_rx_irq()。这个函数负责遍历 RX ring，检查硬件回写的描述符，">
+<meta property="og:type" content="article">
+<meta property="og:title" content="igb 网卡驱动收包路径">
+<meta property="og:url" content="http://example.com/2026/07/02/igb%20%E7%BD%91%E5%8D%A1%E9%A9%B1%E5%8A%A8%E6%94%B6%E5%8C%85%E8%B7%AF%E5%BE%84%E5%88%86%E6%9E%90/index.html">
+<meta property="og:site_name" content="日拱一卒">
+<meta property="og:description" content="在网卡收到数据包后，硬件首先会通过 DMA 将报文写入驱动提前准备好的接收缓冲区中。随后网卡触发中断，驱动在中断处理函数中调度 NAPI，由 NAPI 轮询函数 igb_poll() 进入真正的收包处理流程。在 igb_poll() 中，发送完成队列和接收队列都会被处理，其中 RX 方向的核心逻辑集中在 igb_clean_rx_irq()。这个函数负责遍历 RX ring，检查硬件回写的描述符，">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-07-02T14:00:00.000Z">
+<meta property="article:modified_time" content="2026-07-01T14:50:06.031Z">
+<meta property="article:author" content="zhangm">
+<meta property="article:tag" content="网卡驱动">
+<meta name="twitter:card" content="summary">
+
+<link rel="canonical" href="http://example.com/2026/07/02/igb%20%E7%BD%91%E5%8D%A1%E9%A9%B1%E5%8A%A8%E6%94%B6%E5%8C%85%E8%B7%AF%E5%BE%84%E5%88%86%E6%9E%90/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+
+  <title>igb 网卡驱动收包路径 | 日拱一卒</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">日拱一卒</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-about">
+
+    <a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a>
+
+  </li>
+        <li class="menu-item menu-item-categories">
+
+    <a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocapitalize="off"
+           placeholder="搜索..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div id="search-result">
+  <div id="no-result">
+    <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+  <a role="button" class="book-mark-link book-mark-link-fixed"></a>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post posts-expand">
+            
+
+    
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="http://example.com/2026/07/02/igb%20%E7%BD%91%E5%8D%A1%E9%A9%B1%E5%8A%A8%E6%94%B6%E5%8C%85%E8%B7%AF%E5%BE%84%E5%88%86%E6%9E%90/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="zhangm">
+      <meta itemprop="description" content="协议栈源码学习">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="日拱一卒">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          igb 网卡驱动收包路径
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">发表于</span>
+
+              <time title="创建时间：2026-07-02 22:00:00" itemprop="dateCreated datePublished" datetime="2026-07-02T22:00:00+08:00">2026-07-02</time>
+            </span>
+              <span class="post-meta-item">
+                <span class="post-meta-item-icon">
+                  <i class="far fa-calendar-check"></i>
+                </span>
+                <span class="post-meta-item-text">更新于</span>
+                <time title="修改时间：2026-07-01 22:50:06" itemprop="dateModified" datetime="2026-07-01T22:50:06+08:00">2026-07-01</time>
+              </span>
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-folder"></i>
+              </span>
+              <span class="post-meta-item-text">分类于</span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                  <a href="/categories/IGB%E7%BD%91%E5%8D%A1%E9%A9%B1%E5%8A%A8/" itemprop="url" rel="index"><span itemprop="name">IGB网卡驱动</span></a>
+                </span>
+            </span>
+
+          
+            <span class="post-meta-item" title="阅读次数" id="busuanzi_container_page_pv" style="display: none;">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-eye"></i>
+              </span>
+              <span class="post-meta-item-text">阅读次数：</span>
+              <span id="busuanzi_value_page_pv"></span>
+            </span>
+  
+  <span class="post-meta-item">
+    
+      <span class="post-meta-item-icon">
+        <i class="far fa-comment"></i>
+      </span>
+      <span class="post-meta-item-text">Valine：</span>
+    
+    <a title="valine" href="/2026/07/02/igb%20%E7%BD%91%E5%8D%A1%E9%A9%B1%E5%8A%A8%E6%94%B6%E5%8C%85%E8%B7%AF%E5%BE%84%E5%88%86%E6%9E%90/#valine-comments" itemprop="discussionUrl">
+      <span class="post-comments-count valine-comment-count" data-xid="/2026/07/02/igb%20%E7%BD%91%E5%8D%A1%E9%A9%B1%E5%8A%A8%E6%94%B6%E5%8C%85%E8%B7%AF%E5%BE%84%E5%88%86%E6%9E%90/" itemprop="commentCount"></span>
+    </a>
+  </span>
+  
+  
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <p>在网卡收到数据包后，硬件首先会通过 DMA 将报文写入驱动提前准备好的接收缓冲区中。随后网卡触发中断，驱动在中断处理函数中调度 NAPI，由 NAPI 轮询函数 <code>igb_poll()</code> 进入真正的收包处理流程。在 <code>igb_poll()</code> 中，发送完成队列和接收队列都会被处理，其中 RX 方向的核心逻辑集中在 <code>igb_clean_rx_irq()</code>。这个函数负责遍历 RX ring，检查硬件回写的描述符，从对应的 <code>page</code> 中构造<code>skb</code>，，最后通过 <code>napi_gro_receive()</code> 将 <code>skb</code> 交给上层协议栈。</p>
+<p><strong><code>igb_clean_rx_irq()</code> 可以看作 <code>igb</code> 驱动接收路径中最核心的函数。它连接了硬件 DMA 收包缓冲区和网络协议栈，是理解 <code>igb</code> RX 路径的关键入口。</strong></p>
+<h2 id="igb-clean-rx-irq"><a href="#igb-clean-rx-irq" class="headerlink" title="igb_clean_rx_irq"></a><code>igb_clean_rx_irq</code></h2><figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br><span class="line">134</span><br><span class="line">135</span><br><span class="line">136</span><br><span class="line">137</span><br><span class="line">138</span><br><span class="line">139</span><br><span class="line">140</span><br><span class="line">141</span><br><span class="line">142</span><br><span class="line">143</span><br><span class="line">144</span><br><span class="line">145</span><br><span class="line">146</span><br><span class="line">147</span><br><span class="line">148</span><br><span class="line">149</span><br><span class="line">150</span><br><span class="line">151</span><br><span class="line">152</span><br><span class="line">153</span><br><span class="line">154</span><br><span class="line">155</span><br><span class="line">156</span><br><span class="line">157</span><br><span class="line">158</span><br><span class="line">159</span><br><span class="line">160</span><br><span class="line">161</span><br><span class="line">162</span><br><span class="line">163</span><br><span class="line">164</span><br><span class="line">165</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">static</span> <span class="type">int</span> <span class="title function_">igb_clean_rx_irq</span><span class="params">(<span class="keyword">struct</span> igb_q_vector *q_vector, <span class="type">const</span> <span class="type">int</span> budget)</span></span><br><span class="line">&#123;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">igb_adapter</span> *<span class="title">adapter</span> =</span> q_vector-&gt;adapter;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">igb_ring</span> *<span class="title">rx_ring</span> =</span> q_vector-&gt;rx.ring;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">sk_buff</span> *<span class="title">skb</span> =</span> rx_ring-&gt;skb;</span><br><span class="line">	<span class="type">unsigned</span> <span class="type">int</span> total_bytes = <span class="number">0</span>, total_packets = <span class="number">0</span>;</span><br><span class="line">	u16 cleaned_count = igb_desc_unused(rx_ring);</span><br><span class="line">	<span class="type">unsigned</span> <span class="type">int</span> xdp_xmit = <span class="number">0</span>;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">xdp_buff</span> <span class="title">xdp</span>;</span></span><br><span class="line">	u32 frame_sz = <span class="number">0</span>;</span><br><span class="line">	<span class="type">int</span> rx_buf_pgcnt;</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* Frame size depend on rx_ring setup when PAGE_SIZE=4K */</span></span><br><span class="line"><span class="meta">#<span class="keyword">if</span> (PAGE_SIZE &lt; 8192)</span></span><br><span class="line">	frame_sz = igb_rx_frame_truesize(rx_ring, <span class="number">0</span>);</span><br><span class="line"><span class="meta">#<span class="keyword">endif</span></span></span><br><span class="line">	xdp_init_buff(&amp;xdp, frame_sz, &amp;rx_ring-&gt;xdp_rxq);</span><br><span class="line">	<span class="comment">//循环处理每个描述符，注意这里的budget是驱动注册的</span></span><br><span class="line">	<span class="keyword">while</span> (likely(total_packets &lt; budget)) &#123;</span><br><span class="line">		<span class="class"><span class="keyword">union</span> <span class="title">e1000_adv_rx_desc</span> *<span class="title">rx_desc</span>;</span></span><br><span class="line">		<span class="class"><span class="keyword">struct</span> <span class="title">igb_rx_buffer</span> *<span class="title">rx_buffer</span>;</span></span><br><span class="line">		<span class="type">ktime_t</span> timestamp = <span class="number">0</span>;</span><br><span class="line">		<span class="type">int</span> pkt_offset = <span class="number">0</span>;</span><br><span class="line">		<span class="type">unsigned</span> <span class="type">int</span> size;</span><br><span class="line">		<span class="type">void</span> *pktbuf;</span><br><span class="line"></span><br><span class="line">		<span class="comment">/* return some buffers to hardware, one at a time is too slow */</span></span><br><span class="line">		<span class="comment">//这里是批量填写描述符，大于16的时候</span></span><br><span class="line">		<span class="keyword">if</span> (cleaned_count &gt;= IGB_RX_BUFFER_WRITE) &#123;</span><br><span class="line">			igb_alloc_rx_buffers(rx_ring, cleaned_count);</span><br><span class="line">			cleaned_count = <span class="number">0</span>;</span><br><span class="line">		&#125;</span><br><span class="line">		<span class="comment">//软件下一个需要处理的描述符</span></span><br><span class="line">		rx_desc = IGB_RX_DESC(rx_ring, rx_ring-&gt;next_to_clean);</span><br><span class="line">		<span class="comment">//获取数据包的长度</span></span><br><span class="line">		size = le16_to_cpu(rx_desc-&gt;wb.upper.length);</span><br><span class="line">		<span class="keyword">if</span> (!size)</span><br><span class="line">			<span class="keyword">break</span>;</span><br><span class="line"></span><br><span class="line">		<span class="comment">/* This memory barrier is needed to keep us from reading</span></span><br><span class="line"><span class="comment">		 * any other fields out of the rx_desc until we know the</span></span><br><span class="line"><span class="comment">		 * descriptor has been written back</span></span><br><span class="line"><span class="comment">		 */</span></span><br><span class="line">		dma_rmb();</span><br><span class="line">		<span class="comment">//让cpu看到这块buffer，更新驱动维护的引用计数</span></span><br><span class="line">		rx_buffer = igb_get_rx_buffer(rx_ring, size, &amp;rx_buf_pgcnt);</span><br><span class="line">		<span class="comment">//数据包的头</span></span><br><span class="line">		pktbuf = page_address(rx_buffer-&gt;page) + rx_buffer-&gt;page_offset;</span><br><span class="line"></span><br><span class="line">		<span class="comment">/* pull rx packet timestamp if available and valid */</span></span><br><span class="line">		<span class="comment">//ptp处理</span></span><br><span class="line">		<span class="keyword">if</span> (igb_test_staterr(rx_desc, E1000_RXDADV_STAT_TSIP)) &#123;</span><br><span class="line">			<span class="type">int</span> ts_hdr_len;</span><br><span class="line"></span><br><span class="line">			ts_hdr_len = igb_ptp_rx_pktstamp(rx_ring-&gt;q_vector,</span><br><span class="line">							 pktbuf, &amp;timestamp);</span><br><span class="line"></span><br><span class="line">			pkt_offset += ts_hdr_len;</span><br><span class="line">			size -= ts_hdr_len;</span><br><span class="line">		&#125;</span><br><span class="line"></span><br><span class="line">		<span class="comment">/* retrieve a buffer from the ring */</span></span><br><span class="line">		<span class="comment">//这里可以看到对于一个数据包有多个描述符的情况，这里只能给基于当前这个描述符够造xdpbuffer</span></span><br><span class="line">		<span class="keyword">if</span> (!skb) &#123;</span><br><span class="line">			<span class="comment">//这里类似page的head</span></span><br><span class="line">			<span class="type">unsigned</span> <span class="type">char</span> *hard_start = pktbuf - igb_rx_offset(rx_ring);</span><br><span class="line">			<span class="type">unsigned</span> <span class="type">int</span> offset = pkt_offset + igb_rx_offset(rx_ring);</span><br><span class="line">			<span class="comment">//设置xdp 相关的指针偏移，后面构造skb也需要用到传入的start和offset</span></span><br><span class="line">			xdp_prepare_buff(&amp;xdp, hard_start, offset, size, <span class="literal">true</span>);</span><br><span class="line">			xdp_buff_clear_frags_flag(&amp;xdp);</span><br><span class="line"><span class="meta">#<span class="keyword">if</span> (PAGE_SIZE &gt; 4096)</span></span><br><span class="line">			<span class="comment">/* At larger PAGE_SIZE, frame_sz depend on len size */</span></span><br><span class="line">			xdp.frame_sz = igb_rx_frame_truesize(rx_ring, size);</span><br><span class="line"><span class="meta">#<span class="keyword">endif</span>		<span class="comment">//这里执行了xdp的钩子</span></span></span><br><span class="line">			skb = igb_run_xdp(adapter, rx_ring, &amp;xdp);</span><br><span class="line">		&#125;</span><br><span class="line">		<span class="comment">//处理xdp程序的返回值 可能是drop可能是重定向</span></span><br><span class="line">		<span class="keyword">if</span> (IS_ERR(skb)) &#123;</span><br><span class="line">			<span class="type">unsigned</span> <span class="type">int</span> xdp_res = -PTR_ERR(skb);</span><br><span class="line">			<span class="comment">//判断 XDP 指令类型 然后翻转</span></span><br><span class="line">			<span class="keyword">if</span> (xdp_res &amp; (IGB_XDP_TX | IGB_XDP_REDIR)) &#123;</span><br><span class="line">				xdp_xmit |= xdp_res;</span><br><span class="line">				igb_rx_buffer_flip(rx_ring, rx_buffer, size);</span><br><span class="line">			&#125; <span class="keyword">else</span> &#123;</span><br><span class="line">				rx_buffer-&gt;pagecnt_bias++;</span><br><span class="line">			&#125;</span><br><span class="line">			total_packets++;</span><br><span class="line">			total_bytes += size;</span><br><span class="line">		&#125; <span class="keyword">else</span> <span class="keyword">if</span> (skb)</span><br><span class="line">		<span class="comment">//一个数据包占用多个描述符的情况,把page挂到skb的frag上</span></span><br><span class="line">			igb_add_rx_frag(rx_ring, rx_buffer, skb, size);</span><br><span class="line">		<span class="keyword">else</span> <span class="keyword">if</span> (ring_uses_build_skb(rx_ring))</span><br><span class="line">		<span class="comment">//这里有两种构造skb的方式，第一种是skb直接指向page 使用</span></span><br><span class="line">		<span class="comment">//build skb的接口完全不复制，性能较好</span></span><br><span class="line">			skb = igb_build_skb(rx_ring, rx_buffer, &amp;xdp,</span><br><span class="line">					    timestamp);</span><br><span class="line">		<span class="keyword">else</span></span><br><span class="line">		<span class="comment">//这里使用napi_alloc_skb 需要复制数据包的包头到线性部分，兼容性更好？</span></span><br><span class="line">		<span class="comment">//因为前面的那种方式需要预留头部和尾部空间吧</span></span><br><span class="line">			skb = igb_construct_skb(rx_ring, rx_buffer,</span><br><span class="line">						&amp;xdp, timestamp);</span><br><span class="line"></span><br><span class="line">		<span class="comment">/* exit if we failed to retrieve a buffer */</span></span><br><span class="line">		<span class="comment">//申请失败增加统计信息</span></span><br><span class="line">		<span class="keyword">if</span> (!skb) &#123;</span><br><span class="line">			rx_ring-&gt;rx_stats.alloc_failed++;</span><br><span class="line">			rx_buffer-&gt;pagecnt_bias++;</span><br><span class="line">			<span class="keyword">break</span>;</span><br><span class="line">		&#125;</span><br><span class="line">		<span class="comment">//判断是否能复用page</span></span><br><span class="line">		igb_put_rx_buffer(rx_ring, rx_buffer, rx_buf_pgcnt);</span><br><span class="line">		cleaned_count++;</span><br><span class="line"></span><br><span class="line">		<span class="comment">/* fetch next buffer in frame if non-eop */</span></span><br><span class="line">		<span class="comment">//是否设置了eop，也就是表示最后一个描述符</span></span><br><span class="line">		<span class="keyword">if</span> (igb_is_non_eop(rx_ring, rx_desc))</span><br><span class="line">			<span class="keyword">continue</span>;</span><br><span class="line"></span><br><span class="line">		<span class="comment">/* verify the packet layout is correct */</span></span><br><span class="line">		<span class="comment">//是否是个坏包，根据feature决定是否上送协议栈</span></span><br><span class="line">		<span class="keyword">if</span> (igb_cleanup_headers(rx_ring, rx_desc, skb)) &#123;</span><br><span class="line">			skb = <span class="literal">NULL</span>;</span><br><span class="line">			<span class="keyword">continue</span>;</span><br><span class="line">		&#125;</span><br><span class="line"></span><br><span class="line">		<span class="comment">/* probably a little skewed due to removing CRC */</span></span><br><span class="line">		total_bytes += skb-&gt;len;</span><br><span class="line"></span><br><span class="line">		<span class="comment">/* populate checksum, timestamp, VLAN, and protocol */</span></span><br><span class="line">		<span class="comment">//填充skb的字段，设置头部偏移等</span></span><br><span class="line">		igb_process_skb_fields(rx_ring, rx_desc, skb);</span><br><span class="line">		<span class="comment">//上送协议栈</span></span><br><span class="line">		napi_gro_receive(&amp;q_vector-&gt;napi, skb);</span><br><span class="line"></span><br><span class="line">		<span class="comment">/* reset skb pointer */</span></span><br><span class="line">		skb = <span class="literal">NULL</span>;</span><br><span class="line"></span><br><span class="line">		<span class="comment">/* update budget accounting */</span></span><br><span class="line">		total_packets++;</span><br><span class="line">	&#125;</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* place incomplete frames back on ring for completion */</span></span><br><span class="line">	rx_ring-&gt;skb = skb;</span><br><span class="line">	<span class="comment">//如果xdp程序需要重定向，这里完成重定向的操作</span></span><br><span class="line">	<span class="keyword">if</span> (xdp_xmit &amp; IGB_XDP_REDIR)</span><br><span class="line">		xdp_do_flush();</span><br><span class="line">	<span class="comment">//如果需要发送这里更新tail指针</span></span><br><span class="line">	<span class="keyword">if</span> (xdp_xmit &amp; IGB_XDP_TX) &#123;</span><br><span class="line">		<span class="class"><span class="keyword">struct</span> <span class="title">igb_ring</span> *<span class="title">tx_ring</span> =</span> igb_xdp_tx_queue_mapping(adapter);</span><br><span class="line"></span><br><span class="line">		igb_xdp_ring_update_tail(tx_ring);</span><br><span class="line">	&#125;</span><br><span class="line">	<span class="comment">//更新统计信息</span></span><br><span class="line">	u64_stats_update_begin(&amp;rx_ring-&gt;rx_syncp);</span><br><span class="line">	rx_ring-&gt;rx_stats.packets += total_packets;</span><br><span class="line">	rx_ring-&gt;rx_stats.bytes += total_bytes;</span><br><span class="line">	u64_stats_update_end(&amp;rx_ring-&gt;rx_syncp);</span><br><span class="line">	q_vector-&gt;rx.total_packets += total_packets;</span><br><span class="line">	q_vector-&gt;rx.total_bytes += total_bytes;</span><br><span class="line">	<span class="comment">//重新填充描述符指向的page 如果需要</span></span><br><span class="line">	<span class="keyword">if</span> (cleaned_count)</span><br><span class="line">		igb_alloc_rx_buffers(rx_ring, cleaned_count);</span><br><span class="line"></span><br><span class="line">	<span class="keyword">return</span> total_packets;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>igb_clean_rx_irq()</code> 是 <code>igb</code> 驱动 RX 方向真正处理收包的核心函数。它在 NAPI 轮询上下文中被调用，每次最多处理 <code>budget</code> 个数据包。函数会从 <code>rx_ring-&gt;next_to_clean</code> 指向的 RX 描述符开始检查，如果描述符已经被硬件写回，说明有数据包到达；然后驱动通过 <code>igb_get_rx_buffer()</code> 找到这个描述符对应的 page 缓冲区，并根据 page 中的数据构造 <code>xdp_buff</code>。如果挂了XDP钩子，就先执行 XDP 程序，根据返回结果决定是丢弃、重定向、原路发送，还是继续构造 <code>skb</code>。对于正常进入协议栈的数据包，会调用 <code>igb_build_skb()</code> 或 <code>igb_construct_skb()</code> 来生成 <code>skb</code>；如果一个数据包跨多个描述符，还会通过 <code>igb_add_rx_frag()</code> 把后续 <code>page</code> 挂到 <code>skb</code> 的 frags 中。遇到 EOP 后，说明整个数据包已经拿到了，驱动会检查坏包、填充 checksum、VLAN、协议类型等 <code>skb</code> 字段，然后调用 <code>napi_gro_receive()</code> 把 <code>skb</code> 交给协议栈。</p>
+<p>上述<code>igb_get_rx_buffer</code>具体实现如下所示：</p>
+<h3 id="igb-get-rx-buffer"><a href="#igb-get-rx-buffer" class="headerlink" title="igb_get_rx_buffer"></a><code>igb_get_rx_buffer</code></h3><figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">static</span> <span class="keyword">struct</span> igb_rx_buffer *<span class="title function_">igb_get_rx_buffer</span><span class="params">(<span class="keyword">struct</span> igb_ring *rx_ring,</span></span><br><span class="line"><span class="params">					       <span class="type">const</span> <span class="type">unsigned</span> <span class="type">int</span> size, <span class="type">int</span> *rx_buf_pgcnt)</span></span><br><span class="line">&#123;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">igb_rx_buffer</span> *<span class="title">rx_buffer</span>;</span></span><br><span class="line">	<span class="comment">//拿到软件管理缓冲区的结构</span></span><br><span class="line">	rx_buffer = &amp;rx_ring-&gt;rx_buffer_info[rx_ring-&gt;next_to_clean];</span><br><span class="line">	*rx_buf_pgcnt =</span><br><span class="line"><span class="meta">#<span class="keyword">if</span> (PAGE_SIZE &lt; 8192)</span></span><br><span class="line">		page_count(rx_buffer-&gt;page);</span><br><span class="line"><span class="meta">#<span class="keyword">else</span></span></span><br><span class="line">		<span class="number">0</span>;</span><br><span class="line"><span class="meta">#<span class="keyword">endif</span></span></span><br><span class="line">	<span class="comment">//预取数据到 CPU 缓存</span></span><br><span class="line">	prefetchw(rx_buffer-&gt;page);</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* we are reusing so sync this buffer for CPU use */</span></span><br><span class="line">	<span class="comment">//同步一下，让cpu能看到数据</span></span><br><span class="line">	dma_sync_single_range_for_cpu(rx_ring-&gt;dev,</span><br><span class="line">				      rx_buffer-&gt;dma,</span><br><span class="line">				      rx_buffer-&gt;page_offset,</span><br><span class="line">				      size,</span><br><span class="line">				      DMA_FROM_DEVICE);</span><br><span class="line">	<span class="comment">//表示当前这个缓冲区即将被处理，复用page的处理逻辑</span></span><br><span class="line">	rx_buffer-&gt;pagecnt_bias--;</span><br><span class="line"></span><br><span class="line">	<span class="keyword">return</span> rx_buffer;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>igb_get_rx_buffer()</code> <strong>根据当前要清理的 RX 描述符，找到它对应的接收缓冲区 page，并把这个 DMA buffer 让 CPU 可以看到</strong>。驱动通过 <code>rx_ring-&gt;next_to_clean</code> 找到软件维护的 <code>rx_buffer_info</code> 项。随后它会记录当前 page 的引用计数 <code>page_count()</code>，这个值后面会用于判断 page 是否还能被驱动复用。接着通过 <code>dma_sync_single_range_for_cpu()</code> 做 同步，保证 CPU 能看到网卡刚刚 DMA 写入的数据内容。最后将 <code>rx_buffer-&gt;pagecnt_bias--</code>，表示这个 buffer 已经被处理。</p>
+<h3 id="igb-build-skb"><a href="#igb-build-skb" class="headerlink" title="igb_build_skb"></a><code>igb_build_skb</code></h3><p><code>igb_build_skb</code>用于将DMA到page上的数据包封装成一个skb，具体代码如下所示：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">static</span> <span class="keyword">struct</span> sk_buff *<span class="title function_">igb_build_skb</span><span class="params">(<span class="keyword">struct</span> igb_ring *rx_ring,</span></span><br><span class="line"><span class="params">				     <span class="keyword">struct</span> igb_rx_buffer *rx_buffer,</span></span><br><span class="line"><span class="params">				     <span class="keyword">struct</span> xdp_buff *xdp,</span></span><br><span class="line"><span class="params">				     <span class="type">ktime_t</span> timestamp)</span></span><br><span class="line">&#123;</span><br><span class="line"><span class="meta">#<span class="keyword">if</span> (PAGE_SIZE &lt; 8192)</span></span><br><span class="line"><span class="comment">//这里计算的truesize是最终skb truesize的一部分</span></span><br><span class="line">	<span class="type">unsigned</span> <span class="type">int</span> truesize = igb_rx_pg_size(rx_ring) / <span class="number">2</span>;</span><br><span class="line"><span class="meta">#<span class="keyword">else</span></span></span><br><span class="line">	<span class="type">unsigned</span> <span class="type">int</span> truesize = SKB_DATA_ALIGN(<span class="keyword">sizeof</span>(<span class="keyword">struct</span> skb_shared_info)) +</span><br><span class="line">				SKB_DATA_ALIGN(xdp-&gt;data_end -</span><br><span class="line">					       xdp-&gt;data_hard_start);</span><br><span class="line"><span class="meta">#<span class="keyword">endif</span></span></span><br><span class="line"><span class="comment">//这里大概率是0</span></span><br><span class="line">	<span class="type">unsigned</span> <span class="type">int</span> metasize = xdp-&gt;data - xdp-&gt;data_meta;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">sk_buff</span> *<span class="title">skb</span>;</span></span><br><span class="line"></span><br><span class="line">	<span class="comment">/* prefetch first cache line of first page */</span></span><br><span class="line">	net_prefetch(xdp-&gt;data_meta);</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* build an skb around the page buffer */</span></span><br><span class="line">	<span class="comment">//这里申请skb第一个参数就是head 只是通过xdp的结构传递的</span></span><br><span class="line">	<span class="comment">//这里的truesize</span></span><br><span class="line">	skb = napi_build_skb(xdp-&gt;data_hard_start, truesize);</span><br><span class="line">	<span class="keyword">if</span> (unlikely(!skb))</span><br><span class="line">		<span class="keyword">return</span> <span class="literal">NULL</span>;</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* update pointers within the skb to store the data */</span></span><br><span class="line">	<span class="comment">//修改data指针</span></span><br><span class="line">	skb_reserve(skb, xdp-&gt;data - xdp-&gt;data_hard_start);</span><br><span class="line">	<span class="comment">//修改tail指针</span></span><br><span class="line">	__skb_put(skb, xdp-&gt;data_end - xdp-&gt;data);</span><br><span class="line">	<span class="comment">//这里大概率是0</span></span><br><span class="line">	<span class="keyword">if</span> (metasize)</span><br><span class="line">		skb_metadata_set(skb, metasize);</span><br><span class="line">	<span class="comment">//时间戳</span></span><br><span class="line">	<span class="keyword">if</span> (timestamp)</span><br><span class="line">		skb_hwtstamps(skb)-&gt;hwtstamp = timestamp;</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* update buffer offset */</span></span><br><span class="line">	<span class="comment">//翻转page</span></span><br><span class="line"><span class="meta">#<span class="keyword">if</span> (PAGE_SIZE &lt; 8192)</span></span><br><span class="line">	rx_buffer-&gt;page_offset ^= truesize;</span><br><span class="line"><span class="meta">#<span class="keyword">else</span></span></span><br><span class="line">	rx_buffer-&gt;page_offset += truesize;</span><br><span class="line"><span class="meta">#<span class="keyword">endif</span></span></span><br><span class="line"></span><br><span class="line">	<span class="keyword">return</span> skb;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>igb_build_skb()</code> 就是把网卡已经 DMA 到 page 里的数据，直接包装成一个 <code>skb</code> 交给协议栈，不做数据拷贝；它先用 <code>napi_build_skb</code> 以这块 page 内存为 <code>skb</code> <code>head</code> 创建 <code>skb</code>，然后用 <code>skb_reserve()</code> 把 <code>data</code> 指针挪到真正报文起始位置，用 <code>__skb_put()</code> 设置报文长度，如果有 XDP metadata 或硬件时间戳就顺便填进去，最后更新 <code>rx_buffer-&gt;page_offset</code>，给后续收包复用。</p>
+<h3 id="igb-put-rx-buffer"><a href="#igb-put-rx-buffer" class="headerlink" title="igb_put_rx_buffer"></a><code>igb_put_rx_buffer</code></h3><p><code>igb_put_rx_buffer</code>用于判断<code>page</code>是否可以复用，具体代码如下所示：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br></pre></td><td class="code"><pre><span class="line"></span><br><span class="line"><span class="type">static</span> <span class="type">void</span> <span class="title function_">igb_put_rx_buffer</span><span class="params">(<span class="keyword">struct</span> igb_ring *rx_ring,</span></span><br><span class="line"><span class="params">			      <span class="keyword">struct</span> igb_rx_buffer *rx_buffer, <span class="type">int</span> rx_buf_pgcnt)</span></span><br><span class="line">&#123;</span><br><span class="line">	<span class="comment">//根据驱动维护的私有引用计数和当前page的引用计数判断能否服用</span></span><br><span class="line">	<span class="keyword">if</span> (igb_can_reuse_rx_page(rx_buffer, rx_buf_pgcnt)) &#123;</span><br><span class="line">		<span class="comment">/* hand second half of page back to the ring */</span></span><br><span class="line">		<span class="comment">//如果可以复用，把这个page挂到next to alloc的buffer上面</span></span><br><span class="line">		igb_reuse_rx_page(rx_ring, rx_buffer);</span><br><span class="line">	&#125; <span class="keyword">else</span> &#123;</span><br><span class="line">		<span class="comment">/* We are not reusing the buffer so unmap it and free</span></span><br><span class="line"><span class="comment">		 * any references we are holding to it</span></span><br><span class="line"><span class="comment">		 */</span></span><br><span class="line">		<span class="comment">//不能复用的情况，解除dma映射，并恢复引用计数</span></span><br><span class="line">		dma_unmap_page_attrs(rx_ring-&gt;dev, rx_buffer-&gt;dma,</span><br><span class="line">				     igb_rx_pg_size(rx_ring), DMA_FROM_DEVICE,</span><br><span class="line">				     IGB_RX_DMA_ATTR);</span><br><span class="line">		__page_frag_cache_drain(rx_buffer-&gt;page,</span><br><span class="line">					rx_buffer-&gt;pagecnt_bias);</span><br><span class="line">	&#125;</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* clear contents of rx_buffer */</span></span><br><span class="line">	<span class="comment">//当前软件缓冲区</span></span><br><span class="line">	rx_buffer-&gt;page = <span class="literal">NULL</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>igb_put_rx_buffer()</code> 决定这个 page 是继续复用还是释放，先通过私有的引用计数，和实际page的引用计数来判断是否允许复用；如果可以复用，就调用 <code>igb_reuse_rx_page()</code> 把这个 page 挂到 ring 的 <code>next_to_alloc</code> 位置，后续还能继续给网卡 DMA 收包用；如果不能复用，就解除 DMA 映射，并释放驱动自己持有的 page 引用。</p>
+<h3 id="igb-process-skb-fields"><a href="#igb-process-skb-fields" class="headerlink" title="igb_process_skb_fields"></a><code>igb_process_skb_fields</code></h3><p><code>igb_process_skb_fields</code>用于将回写的描述符信息设置到<code>skb</code>中（例如<code>checksum</code>， <code>vlan</code>卸载等），同时修改<code>skb</code>的指针，具体代码如下所示：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">static</span> <span class="type">void</span> <span class="title function_">igb_process_skb_fields</span><span class="params">(<span class="keyword">struct</span> igb_ring *rx_ring,</span></span><br><span class="line"><span class="params">				   <span class="keyword">union</span> e1000_adv_rx_desc *rx_desc,</span></span><br><span class="line"><span class="params">				   <span class="keyword">struct</span> sk_buff *skb)</span></span><br><span class="line">&#123;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">net_device</span> *<span class="title">dev</span> =</span> rx_ring-&gt;netdev;</span><br><span class="line">	<span class="comment">//将描述符的hash写到skb中</span></span><br><span class="line">	igb_rx_hash(rx_ring, rx_desc, skb);</span><br><span class="line">	<span class="comment">//根据feature和描述符回写结果设置 skb的ipsummed字段</span></span><br><span class="line">	<span class="comment">//会决定协议栈是否计算校验和</span></span><br><span class="line">	igb_rx_checksum(rx_ring, rx_desc, skb);</span><br><span class="line">	<span class="comment">//时间戳</span></span><br><span class="line">	<span class="keyword">if</span> (igb_test_staterr(rx_desc, E1000_RXDADV_STAT_TS) &amp;&amp;</span><br><span class="line">	    !igb_test_staterr(rx_desc, E1000_RXDADV_STAT_TSIP))</span><br><span class="line">		igb_ptp_rx_rgtstamp(rx_ring-&gt;q_vector, skb);</span><br><span class="line">	<span class="comment">//处理vlan剥离的情况，vlan id从描述符中拿到，写到skb中</span></span><br><span class="line">	<span class="keyword">if</span> ((dev-&gt;features &amp; NETIF_F_HW_VLAN_CTAG_RX) &amp;&amp;</span><br><span class="line">	    igb_test_staterr(rx_desc, E1000_RXD_STAT_VP)) &#123;</span><br><span class="line">		u16 vid;</span><br><span class="line"></span><br><span class="line">		<span class="keyword">if</span> (igb_test_staterr(rx_desc, E1000_RXDEXT_STATERR_LB) &amp;&amp;</span><br><span class="line">		    test_bit(IGB_RING_FLAG_RX_LB_VLAN_BSWAP, &amp;rx_ring-&gt;flags))</span><br><span class="line">			vid = be16_to_cpu((__force __be16)rx_desc-&gt;wb.upper.vlan);</span><br><span class="line">		<span class="keyword">else</span></span><br><span class="line">			vid = le16_to_cpu(rx_desc-&gt;wb.upper.vlan);</span><br><span class="line"></span><br><span class="line">		__vlan_hwaccel_put_tag(skb, htons(ETH_P_8021Q), vid);</span><br><span class="line">	&#125;</span><br><span class="line">	<span class="comment">//记录rx 队列，这个在tx方向发送的时候可能会用到</span></span><br><span class="line">	skb_record_rx_queue(skb, rx_ring-&gt;queue_index);</span><br><span class="line">	<span class="comment">//关键，之类pull掉了mac头，设置了mac头的偏移</span></span><br><span class="line">	skb-&gt;protocol = eth_type_trans(skb, rx_ring-&gt;netdev);</span><br><span class="line">&#125;</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+<p><code>igb_process_skb_fields()</code> 在 <code>skb</code> 已经构造好之后，用于把硬件描述符里回写的辅助信息补到 <code>skb</code> 上：先写入 RSS&#x2F;hash 信息，再根据描述符状态设置接收校验和结果，决定后面协议栈是否还需要重新算 checksum；如果有硬件时间戳就补时间戳；如果网卡做了 VLAN 剥离，就从描述符里取出 VLAN ID 填到 skb 的硬件 VLAN tag 里；然后记录这个包来自哪个 RX 队列，最后调用 <code>eth_type_trans()</code> 解析二层协议类型、设置 <code>skb-&gt;protocol</code>，并把 skb 的 data 从以太网头后移到三层头位置，为后续进入协议栈做准备。</p>
+
+    </div>
+
+    
+    
+    
+
+      <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/%E7%BD%91%E5%8D%A1%E9%A9%B1%E5%8A%A8/" rel="tag"># 网卡驱动</a>
+          </div>
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/2026/06/30/igb%20%E7%BD%91%E5%8D%A1%E9%A9%B1%E5%8A%A8%E5%8F%91%E9%80%81%E8%B7%AF%E5%BE%84/" rel="prev" title="igb 网卡驱动发送路径">
+      <i class="fa fa-chevron-left"></i> igb 网卡驱动发送路径
+    </a></div>
+      <div class="post-nav-item"></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+
+
+          </div>
+          
+    <div class="comments" id="valine-comments"></div>
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#igb-clean-rx-irq"><span class="nav-number">1.</span> <span class="nav-text">igb_clean_rx_irq</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#igb-get-rx-buffer"><span class="nav-number">1.1.</span> <span class="nav-text">igb_get_rx_buffer</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#igb-build-skb"><span class="nav-number">1.2.</span> <span class="nav-text">igb_build_skb</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#igb-put-rx-buffer"><span class="nav-number">1.3.</span> <span class="nav-text">igb_put_rx_buffer</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#igb-process-skb-fields"><span class="nav-number">1.4.</span> <span class="nav-text">igb_process_skb_fields</span></a></li></ol></li></ol></div>
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">zhangm</p>
+  <div class="site-description" itemprop="description">协议栈源码学习</div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">142</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+            <a href="/categories/">
+          
+        <span class="site-state-item-count">7</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+          
+        <span class="site-state-item-count">30</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+
+        
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">zhangm</span>
+</div>
+  <div class="powered-by">由 <a href="https://hexo.io/" class="theme-link" rel="noopener" target="_blank">Hexo</a> & <a href="https://muse.theme-next.org/" class="theme-link" rel="noopener" target="_blank">NexT.Muse</a> 强力驱动
+  </div>
+
+        
+<div class="busuanzi-count">
+  <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <span class="post-meta-item" id="busuanzi_container_site_uv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="总访客量">
+        <span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="总访问量">
+        <span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+</div>
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+<script src="/js/bookmark.js"></script>
+
+
+
+
+  
+
+
+
+
+  
+<script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+  
+
+
+<script>
+NexT.utils.loadComments(document.querySelector('#valine-comments'), () => {
+  NexT.utils.getScript('//unpkg.com/valine/dist/Valine.min.js', () => {
+    var GUEST = ['nick', 'mail', 'link'];
+    var guest = 'nick';
+    guest = guest.split(',').filter(item => {
+      return GUEST.includes(item);
+    });
+    new Valine({
+      el         : '#valine-comments',
+      verify     : false,
+      notify     : true,
+      appId      : '1c6PW2umhmoCGypfQhPNnfLk-gzGzoHsz',
+      appKey     : 'nbVvMAfQXEdOeKD1tmvI3qrQ',
+      placeholder: "畅所欲言!",
+      avatar     : 'mm',
+      meta       : guest,
+      pageSize   : '10' || 10,
+      visitor    : false,
+      lang       : 'zh-cn' || 'zh-cn',
+      path       : location.pathname,
+      recordIP   : false,
+      serverURLs : 'https://1c6pw2um.lc-cn-n1-shared.com'
+    });
+  }, window.Valine);
+});
+</script>
+
+</body>
+</html>
