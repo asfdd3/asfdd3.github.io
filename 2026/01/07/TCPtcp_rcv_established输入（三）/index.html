@@ -17,13 +17,13 @@
 
 <script id="hexo-configurations">
     var NexT = window.NexT || {};
-    var CONFIG = {"hostname":"example.com","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
   </script>
 
   <meta name="description" content="TCP建立连接下的收包路径中，如果没有命中fastpath（例如窗口为0，头部长度变化, 序列号不是预期的情况）会进入到慢速路径的处理逻辑中。 慢速路径中首先计算校验和，如果校验和错误或者没有任何控制标志，直接丢弃数据包，否则调用tcp_validate_incoming进一步检查报文的合法性（PAWS机制，是否在窗口内等），具体代码如下所示: 12345678910111213141516171">
 <meta property="og:type" content="article">
 <meta property="og:title" content="TCP输入 慢速路径（一）">
-<meta property="og:url" content="http://example.com/2026/01/07/TCPtcp_rcv_established%E8%BE%93%E5%85%A5%EF%BC%88%E4%B8%89%EF%BC%89/index.html">
+<meta property="og:url" content="https://asfdd3.github.io/2026/01/07/TCPtcp_rcv_established%E8%BE%93%E5%85%A5%EF%BC%88%E4%B8%89%EF%BC%89/index.html">
 <meta property="og:site_name" content="日拱一卒">
 <meta property="og:description" content="TCP建立连接下的收包路径中，如果没有命中fastpath（例如窗口为0，头部长度变化, 序列号不是预期的情况）会进入到慢速路径的处理逻辑中。 慢速路径中首先计算校验和，如果校验和错误或者没有任何控制标志，直接丢弃数据包，否则调用tcp_validate_incoming进一步检查报文的合法性（PAWS机制，是否在窗口内等），具体代码如下所示: 12345678910111213141516171">
 <meta property="og:locale" content="zh_CN">
@@ -34,7 +34,7 @@
 <meta property="article:tag" content="TCP输入">
 <meta name="twitter:card" content="summary">
 
-<link rel="canonical" href="http://example.com/2026/01/07/TCPtcp_rcv_established%E8%BE%93%E5%85%A5%EF%BC%88%E4%B8%89%EF%BC%89/">
+<link rel="canonical" href="https://asfdd3.github.io/2026/01/07/TCPtcp_rcv_established%E8%BE%93%E5%85%A5%EF%BC%88%E4%B8%89%EF%BC%89/">
 
 
 <script id="page-configurations">
@@ -197,7 +197,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
-    <link itemprop="mainEntityOfPage" href="http://example.com/2026/01/07/TCPtcp_rcv_established%E8%BE%93%E5%85%A5%EF%BC%88%E4%B8%89%EF%BC%89/">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2026/01/07/TCPtcp_rcv_established%E8%BE%93%E5%85%A5%EF%BC%88%E4%B8%89%EF%BC%89/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/avatar.gif">

@@ -17,13 +17,13 @@
 
 <script id="hexo-configurations">
     var NexT = window.NexT || {};
-    var CONFIG = {"hostname":"example.com","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
   </script>
 
   <meta name="description" content="上面文章介绍完关键vfio_iommu_type1关键的数据结构后，本文就从 vfio_iommu_driver_ops_type1 这张回调函数集开始，分析 vfio-iommu-type1 是如何注册、如何在用户执行 VFIO_SET_IOMMU 时被选中、如何 attach group，以及后续如何通过 VFIO_IOMMU_MAP_DMA 建立 DMA 映射关系的。 vfio-iommu-">
 <meta property="og:type" content="article">
 <meta property="og:title" content="vfio_iommu_type1（二）">
-<meta property="og:url" content="http://example.com/2026/05/26/VFIO(%E5%9B%9B)/index.html">
+<meta property="og:url" content="https://asfdd3.github.io/2026/05/26/VFIO(%E5%9B%9B)/index.html">
 <meta property="og:site_name" content="日拱一卒">
 <meta property="og:description" content="上面文章介绍完关键vfio_iommu_type1关键的数据结构后，本文就从 vfio_iommu_driver_ops_type1 这张回调函数集开始，分析 vfio-iommu-type1 是如何注册、如何在用户执行 VFIO_SET_IOMMU 时被选中、如何 attach group，以及后续如何通过 VFIO_IOMMU_MAP_DMA 建立 DMA 映射关系的。 vfio-iommu-">
 <meta property="og:locale" content="zh_CN">
@@ -33,7 +33,7 @@
 <meta property="article:tag" content="VFIO">
 <meta name="twitter:card" content="summary">
 
-<link rel="canonical" href="http://example.com/2026/05/26/VFIO(%E5%9B%9B)/">
+<link rel="canonical" href="https://asfdd3.github.io/2026/05/26/VFIO(%E5%9B%9B)/">
 
 
 <script id="page-configurations">
@@ -196,7 +196,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
-    <link itemprop="mainEntityOfPage" href="http://example.com/2026/05/26/VFIO(%E5%9B%9B)/">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2026/05/26/VFIO(%E5%9B%9B)/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/avatar.gif">

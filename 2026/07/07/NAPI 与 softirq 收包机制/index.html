@@ -17,13 +17,13 @@
 
 <script id="hexo-configurations">
     var NexT = window.NexT || {};
-    var CONFIG = {"hostname":"example.com","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
   </script>
 
   <meta name="description" content="在网络收包路径中，NAPI 与 softirq 构成了高性能收包的核心机制：网卡在收到数据包后并不会在硬件中断上下文中直接完成协议栈处理，而是通过中断 handler 触发 napi_schedule()，将对应的 napi_struct 挂入 softnet_data 的 poll 队列，并唤醒 NET_RX_SOFTIRQ；随后在 __do_softirq() 的 softirq 执行框架中进">
 <meta property="og:type" content="article">
 <meta property="og:title" content="NAPI 与 softirq 收包机制">
-<meta property="og:url" content="http://example.com/2026/07/07/NAPI%20%E4%B8%8E%20softirq%20%E6%94%B6%E5%8C%85%E6%9C%BA%E5%88%B6/index.html">
+<meta property="og:url" content="https://asfdd3.github.io/2026/07/07/NAPI%20%E4%B8%8E%20softirq%20%E6%94%B6%E5%8C%85%E6%9C%BA%E5%88%B6/index.html">
 <meta property="og:site_name" content="日拱一卒">
 <meta property="og:description" content="在网络收包路径中，NAPI 与 softirq 构成了高性能收包的核心机制：网卡在收到数据包后并不会在硬件中断上下文中直接完成协议栈处理，而是通过中断 handler 触发 napi_schedule()，将对应的 napi_struct 挂入 softnet_data 的 poll 队列，并唤醒 NET_RX_SOFTIRQ；随后在 __do_softirq() 的 softirq 执行框架中进">
 <meta property="og:locale" content="zh_CN">
@@ -33,7 +33,7 @@
 <meta property="article:tag" content="网卡驱动">
 <meta name="twitter:card" content="summary">
 
-<link rel="canonical" href="http://example.com/2026/07/07/NAPI%20%E4%B8%8E%20softirq%20%E6%94%B6%E5%8C%85%E6%9C%BA%E5%88%B6/">
+<link rel="canonical" href="https://asfdd3.github.io/2026/07/07/NAPI%20%E4%B8%8E%20softirq%20%E6%94%B6%E5%8C%85%E6%9C%BA%E5%88%B6/">
 
 
 <script id="page-configurations">
@@ -196,7 +196,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
-    <link itemprop="mainEntityOfPage" href="http://example.com/2026/07/07/NAPI%20%E4%B8%8E%20softirq%20%E6%94%B6%E5%8C%85%E6%9C%BA%E5%88%B6/">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2026/07/07/NAPI%20%E4%B8%8E%20softirq%20%E6%94%B6%E5%8C%85%E6%9C%BA%E5%88%B6/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/avatar.gif">

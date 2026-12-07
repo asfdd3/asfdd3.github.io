@@ -17,13 +17,13 @@
 
 <script id="hexo-configurations">
     var NexT = window.NexT || {};
-    var CONFIG = {"hostname":"example.com","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
   </script>
 
   <meta name="description" content="背景大多数TCP拥塞控制算法(Congestion Control Algorithms)都是基于丢包拥塞控制，运行方式可以分为以下几个阶段： 刚开始建立连接时进入 slow start 阶段，指数级别地成倍增加发送数据的速率,试探网络的带宽上限增长，到达一定限度 ssthresh 之后，进入线性增长 Congestion Avoidance的阶段，慢慢增加发送的速率。 当检测到可能丢包（例如收到">
 <meta property="og:type" content="article">
 <meta property="og:title" content="TCP拥塞控制-BBR（理论）">
-<meta property="og:url" content="http://example.com/2025/11/06/TCP%E6%8B%A5%E5%A1%9E%E6%8E%A7%E5%88%B6-BBR%E7%AE%97%E6%B3%95%EF%BC%88%E7%90%86%E8%AE%BA%EF%BC%89/index.html">
+<meta property="og:url" content="https://asfdd3.github.io/2025/11/06/TCP%E6%8B%A5%E5%A1%9E%E6%8E%A7%E5%88%B6-BBR%E7%AE%97%E6%B3%95%EF%BC%88%E7%90%86%E8%AE%BA%EF%BC%89/index.html">
 <meta property="og:site_name" content="日拱一卒">
 <meta property="og:description" content="背景大多数TCP拥塞控制算法(Congestion Control Algorithms)都是基于丢包拥塞控制，运行方式可以分为以下几个阶段： 刚开始建立连接时进入 slow start 阶段，指数级别地成倍增加发送数据的速率,试探网络的带宽上限增长，到达一定限度 ssthresh 之后，进入线性增长 Congestion Avoidance的阶段，慢慢增加发送的速率。 当检测到可能丢包（例如收到">
 <meta property="og:locale" content="zh_CN">
@@ -34,7 +34,7 @@
 <meta property="article:tag" content="TCP拥塞控制">
 <meta name="twitter:card" content="summary">
 
-<link rel="canonical" href="http://example.com/2025/11/06/TCP%E6%8B%A5%E5%A1%9E%E6%8E%A7%E5%88%B6-BBR%E7%AE%97%E6%B3%95%EF%BC%88%E7%90%86%E8%AE%BA%EF%BC%89/">
+<link rel="canonical" href="https://asfdd3.github.io/2025/11/06/TCP%E6%8B%A5%E5%A1%9E%E6%8E%A7%E5%88%B6-BBR%E7%AE%97%E6%B3%95%EF%BC%88%E7%90%86%E8%AE%BA%EF%BC%89/">
 
 
 <script id="page-configurations">
@@ -197,7 +197,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
-    <link itemprop="mainEntityOfPage" href="http://example.com/2025/11/06/TCP%E6%8B%A5%E5%A1%9E%E6%8E%A7%E5%88%B6-BBR%E7%AE%97%E6%B3%95%EF%BC%88%E7%90%86%E8%AE%BA%EF%BC%89/">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2025/11/06/TCP%E6%8B%A5%E5%A1%9E%E6%8E%A7%E5%88%B6-BBR%E7%AE%97%E6%B3%95%EF%BC%88%E7%90%86%E8%AE%BA%EF%BC%89/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/avatar.gif">

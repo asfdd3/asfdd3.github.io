@@ -17,13 +17,13 @@
 
 <script id="hexo-configurations">
     var NexT = window.NexT || {};
-    var CONFIG = {"hostname":"example.com","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
   </script>
 
   <meta name="description" content="在前面已经介绍当VFIO 在创建 group 的时候，会给 group 初始化一个字符设备，并且给这个字符设备挂上一组 file_operations。用户态打开 &#x2F;dev&#x2F;vfio&#x2F; 之后，拿到的就是这个 group 对应的 fd。后续用户态对 group fd 执行的各种 ioctl，最终都会进入 group 层提供的 ops 处理函数。也就是说，group 的">
 <meta property="og:type" content="article">
 <meta property="og:title" content="vfio_pci（二）">
-<meta property="og:url" content="http://example.com/2026/06/03/VFIO(%E4%B8%83)/index.html">
+<meta property="og:url" content="https://asfdd3.github.io/2026/06/03/VFIO(%E4%B8%83)/index.html">
 <meta property="og:site_name" content="日拱一卒">
 <meta property="og:description" content="在前面已经介绍当VFIO 在创建 group 的时候，会给 group 初始化一个字符设备，并且给这个字符设备挂上一组 file_operations。用户态打开 &#x2F;dev&#x2F;vfio&#x2F; 之后，拿到的就是这个 group 对应的 fd。后续用户态对 group fd 执行的各种 ioctl，最终都会进入 group 层提供的 ops 处理函数。也就是说，group 的">
 <meta property="og:locale" content="zh_CN">
@@ -33,7 +33,7 @@
 <meta property="article:tag" content="VFIO">
 <meta name="twitter:card" content="summary">
 
-<link rel="canonical" href="http://example.com/2026/06/03/VFIO(%E4%B8%83)/">
+<link rel="canonical" href="https://asfdd3.github.io/2026/06/03/VFIO(%E4%B8%83)/">
 
 
 <script id="page-configurations">
@@ -196,7 +196,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
-    <link itemprop="mainEntityOfPage" href="http://example.com/2026/06/03/VFIO(%E4%B8%83)/">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2026/06/03/VFIO(%E4%B8%83)/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/avatar.gif">

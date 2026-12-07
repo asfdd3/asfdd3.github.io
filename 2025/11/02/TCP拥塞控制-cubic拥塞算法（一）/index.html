@@ -17,13 +17,13 @@
 
 <script id="hexo-configurations">
     var NexT = window.NexT || {};
-    var CONFIG = {"hostname":"example.com","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
   </script>
 
   <meta name="description" content="CUBIC 是为高带宽-时延积设计的拥塞控制算法，也是目前 Linux系统的默认 TCP 算法与传统的 Reno 算法（线性增大窗口）不同，CUBIC 采用随时间增长拥塞窗口的策略，使得窗口先快速上升接近上次拥塞前的大小（凹形增长），在达到“拐点”时短暂平稳期，然后再以更快的速度进行凸形增长来探测更多带宽。这样设计可以使窗口增长独立于 RTT（基于时间驱动）。  CUBIC 的核心公式如下所示$">
 <meta property="og:type" content="article">
 <meta property="og:title" content="TCP拥塞控制-CUBIC算法(一)">
-<meta property="og:url" content="http://example.com/2025/11/02/TCP%E6%8B%A5%E5%A1%9E%E6%8E%A7%E5%88%B6-cubic%E6%8B%A5%E5%A1%9E%E7%AE%97%E6%B3%95%EF%BC%88%E4%B8%80%EF%BC%89/index.html">
+<meta property="og:url" content="https://asfdd3.github.io/2025/11/02/TCP%E6%8B%A5%E5%A1%9E%E6%8E%A7%E5%88%B6-cubic%E6%8B%A5%E5%A1%9E%E7%AE%97%E6%B3%95%EF%BC%88%E4%B8%80%EF%BC%89/index.html">
 <meta property="og:site_name" content="日拱一卒">
 <meta property="og:description" content="CUBIC 是为高带宽-时延积设计的拥塞控制算法，也是目前 Linux系统的默认 TCP 算法与传统的 Reno 算法（线性增大窗口）不同，CUBIC 采用随时间增长拥塞窗口的策略，使得窗口先快速上升接近上次拥塞前的大小（凹形增长），在达到“拐点”时短暂平稳期，然后再以更快的速度进行凸形增长来探测更多带宽。这样设计可以使窗口增长独立于 RTT（基于时间驱动）。  CUBIC 的核心公式如下所示$">
 <meta property="og:locale" content="zh_CN">
@@ -34,7 +34,7 @@
 <meta property="article:tag" content="TCP拥塞控制">
 <meta name="twitter:card" content="summary">
 
-<link rel="canonical" href="http://example.com/2025/11/02/TCP%E6%8B%A5%E5%A1%9E%E6%8E%A7%E5%88%B6-cubic%E6%8B%A5%E5%A1%9E%E7%AE%97%E6%B3%95%EF%BC%88%E4%B8%80%EF%BC%89/">
+<link rel="canonical" href="https://asfdd3.github.io/2025/11/02/TCP%E6%8B%A5%E5%A1%9E%E6%8E%A7%E5%88%B6-cubic%E6%8B%A5%E5%A1%9E%E7%AE%97%E6%B3%95%EF%BC%88%E4%B8%80%EF%BC%89/">
 
 
 <script id="page-configurations">
@@ -197,7 +197,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
-    <link itemprop="mainEntityOfPage" href="http://example.com/2025/11/02/TCP%E6%8B%A5%E5%A1%9E%E6%8E%A7%E5%88%B6-cubic%E6%8B%A5%E5%A1%9E%E7%AE%97%E6%B3%95%EF%BC%88%E4%B8%80%EF%BC%89/">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2025/11/02/TCP%E6%8B%A5%E5%A1%9E%E6%8E%A7%E5%88%B6-cubic%E6%8B%A5%E5%A1%9E%E7%AE%97%E6%B3%95%EF%BC%88%E4%B8%80%EF%BC%89/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/avatar.gif">

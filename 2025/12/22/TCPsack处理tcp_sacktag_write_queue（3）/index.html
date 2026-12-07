@@ -17,13 +17,13 @@
 
 <script id="hexo-configurations">
     var NexT = window.NexT || {};
-    var CONFIG = {"hostname":"example.com","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
   </script>
 
   <meta name="description" content="前文TCP确认 tcp_sacktag_write_queue（二）中分析了tcp_sacktag_walk会调用tcp_match_skb_to_sack尝试合并dsack（其实就是拆分数据包，方便后续标记）。 如果合并失败了（没有拆分）或者根本没有满足合并条件，则会调用tcp_shift_skb_data进行处理，tcp_shift_skb_data的核心思想也是对重传队列做合并，优化sack">
 <meta property="og:type" content="article">
 <meta property="og:title" content="TCP确认 tcp_sacktag_write_queue（三）">
-<meta property="og:url" content="http://example.com/2025/12/22/TCPsack%E5%A4%84%E7%90%86tcp_sacktag_write_queue%EF%BC%883%EF%BC%89/index.html">
+<meta property="og:url" content="https://asfdd3.github.io/2025/12/22/TCPsack%E5%A4%84%E7%90%86tcp_sacktag_write_queue%EF%BC%883%EF%BC%89/index.html">
 <meta property="og:site_name" content="日拱一卒">
 <meta property="og:description" content="前文TCP确认 tcp_sacktag_write_queue（二）中分析了tcp_sacktag_walk会调用tcp_match_skb_to_sack尝试合并dsack（其实就是拆分数据包，方便后续标记）。 如果合并失败了（没有拆分）或者根本没有满足合并条件，则会调用tcp_shift_skb_data进行处理，tcp_shift_skb_data的核心思想也是对重传队列做合并，优化sack">
 <meta property="og:locale" content="zh_CN">
@@ -34,7 +34,7 @@
 <meta property="article:tag" content="TCP确认">
 <meta name="twitter:card" content="summary">
 
-<link rel="canonical" href="http://example.com/2025/12/22/TCPsack%E5%A4%84%E7%90%86tcp_sacktag_write_queue%EF%BC%883%EF%BC%89/">
+<link rel="canonical" href="https://asfdd3.github.io/2025/12/22/TCPsack%E5%A4%84%E7%90%86tcp_sacktag_write_queue%EF%BC%883%EF%BC%89/">
 
 
 <script id="page-configurations">
@@ -197,7 +197,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
-    <link itemprop="mainEntityOfPage" href="http://example.com/2025/12/22/TCPsack%E5%A4%84%E7%90%86tcp_sacktag_write_queue%EF%BC%883%EF%BC%89/">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2025/12/22/TCPsack%E5%A4%84%E7%90%86tcp_sacktag_write_queue%EF%BC%883%EF%BC%89/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/avatar.gif">

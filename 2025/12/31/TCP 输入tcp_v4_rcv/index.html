@@ -17,13 +17,13 @@
 
 <script id="hexo-configurations">
     var NexT = window.NexT || {};
-    var CONFIG = {"hostname":"example.com","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
   </script>
 
   <meta name="description" content="当IP层收到报文处理完成后，会根据数据包中的PROTO找到对应的传输层处理函数，对于TCP来说就是tcp_v4_rcv（通过inet_add_protocol注册），tcp_v4_rcv作为接收数据的总入口，首先进行合法性校验，然后根据数据包查找对应的套接字结构，之后根据查找结果进行不同状态的处理，这里重点关注数据包建立连接状态下的处理逻辑（三次握手状态处理在前文有过介绍），tcp_v4_rcv具">
 <meta property="og:type" content="article">
 <meta property="og:title" content="TCP输入 tcp_v4_rcv 及RFS&#x2F;RPS处理">
-<meta property="og:url" content="http://example.com/2025/12/31/TCP%20%E8%BE%93%E5%85%A5tcp_v4_rcv/index.html">
+<meta property="og:url" content="https://asfdd3.github.io/2025/12/31/TCP%20%E8%BE%93%E5%85%A5tcp_v4_rcv/index.html">
 <meta property="og:site_name" content="日拱一卒">
 <meta property="og:description" content="当IP层收到报文处理完成后，会根据数据包中的PROTO找到对应的传输层处理函数，对于TCP来说就是tcp_v4_rcv（通过inet_add_protocol注册），tcp_v4_rcv作为接收数据的总入口，首先进行合法性校验，然后根据数据包查找对应的套接字结构，之后根据查找结果进行不同状态的处理，这里重点关注数据包建立连接状态下的处理逻辑（三次握手状态处理在前文有过介绍），tcp_v4_rcv具">
 <meta property="og:locale" content="zh_CN">
@@ -35,7 +35,7 @@
 <meta property="article:tag" content="RFS&#x2F;RPS">
 <meta name="twitter:card" content="summary">
 
-<link rel="canonical" href="http://example.com/2025/12/31/TCP%20%E8%BE%93%E5%85%A5tcp_v4_rcv/">
+<link rel="canonical" href="https://asfdd3.github.io/2025/12/31/TCP%20%E8%BE%93%E5%85%A5tcp_v4_rcv/">
 
 
 <script id="page-configurations">
@@ -198,7 +198,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
-    <link itemprop="mainEntityOfPage" href="http://example.com/2025/12/31/TCP%20%E8%BE%93%E5%85%A5tcp_v4_rcv/">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2025/12/31/TCP%20%E8%BE%93%E5%85%A5tcp_v4_rcv/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/avatar.gif">

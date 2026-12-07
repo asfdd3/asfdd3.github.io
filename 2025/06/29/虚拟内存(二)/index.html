@@ -17,31 +17,31 @@
 
 <script id="hexo-configurations">
     var NexT = window.NexT || {};
-    var CONFIG = {"hostname":"example.com","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
   </script>
 
   <meta name="description" content="虚拟内存简要总结虚拟内存的核心作用  每个进程都有独立的虚拟地址空间和页表，实现地址空间隔离和内存保护。 操作系统通过页表把进程的虚拟地址映射到物理内存，实现内存管理的灵活性。  虚拟内存带来的好处  简化链接：不同进程的代码和数据在虚拟空间中布局一致（比如代码总从同一个虚拟地址开始），链接器生成的可执行文件不依赖物理内存实际布局，简化了实现。 简化加载：加载器只需分配虚拟页并做映射，实际数据只有">
 <meta property="og:type" content="article">
 <meta property="og:title" content="虚拟内存（二）">
-<meta property="og:url" content="http://example.com/2025/06/29/%E8%99%9A%E6%8B%9F%E5%86%85%E5%AD%98(%E4%BA%8C)/index.html">
+<meta property="og:url" content="https://asfdd3.github.io/2025/06/29/%E8%99%9A%E6%8B%9F%E5%86%85%E5%AD%98(%E4%BA%8C)/index.html">
 <meta property="og:site_name" content="日拱一卒">
 <meta property="og:description" content="虚拟内存简要总结虚拟内存的核心作用  每个进程都有独立的虚拟地址空间和页表，实现地址空间隔离和内存保护。 操作系统通过页表把进程的虚拟地址映射到物理内存，实现内存管理的灵活性。  虚拟内存带来的好处  简化链接：不同进程的代码和数据在虚拟空间中布局一致（比如代码总从同一个虚拟地址开始），链接器生成的可执行文件不依赖物理内存实际布局，简化了实现。 简化加载：加载器只需分配虚拟页并做映射，实际数据只有">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="http://example.com/images/CSAPP/vmem5.png">
-<meta property="og:image" content="http://example.com/images/CSAPP/vmem6.png">
-<meta property="og:image" content="http://example.com/images/CSAPP/vmem7.png">
-<meta property="og:image" content="http://example.com/images/CSAPP/vmem8.png">
-<meta property="og:image" content="http://example.com/images/CSAPP/vmem9.png">
-<meta property="og:image" content="http://example.com/images/CSAPP/vmem10.png">
-<meta property="og:image" content="http://example.com/images/CSAPP/vmem11.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/CSAPP/vmem5.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/CSAPP/vmem6.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/CSAPP/vmem7.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/CSAPP/vmem8.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/CSAPP/vmem9.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/CSAPP/vmem10.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/CSAPP/vmem11.png">
 <meta property="article:published_time" content="2025-06-29T14:00:00.000Z">
 <meta property="article:modified_time" content="2025-06-30T15:00:08.137Z">
 <meta property="article:author" content="zhangm">
 <meta property="article:tag" content="虚拟内存">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="http://example.com/images/CSAPP/vmem5.png">
+<meta name="twitter:image" content="https://asfdd3.github.io/images/CSAPP/vmem5.png">
 
-<link rel="canonical" href="http://example.com/2025/06/29/%E8%99%9A%E6%8B%9F%E5%86%85%E5%AD%98(%E4%BA%8C)/">
+<link rel="canonical" href="https://asfdd3.github.io/2025/06/29/%E8%99%9A%E6%8B%9F%E5%86%85%E5%AD%98(%E4%BA%8C)/">
 
 
 <script id="page-configurations">
@@ -204,7 +204,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
-    <link itemprop="mainEntityOfPage" href="http://example.com/2025/06/29/%E8%99%9A%E6%8B%9F%E5%86%85%E5%AD%98(%E4%BA%8C)/">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2025/06/29/%E8%99%9A%E6%8B%9F%E5%86%85%E5%AD%98(%E4%BA%8C)/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/avatar.gif">

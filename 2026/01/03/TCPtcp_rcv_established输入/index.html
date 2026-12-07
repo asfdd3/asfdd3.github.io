@@ -17,13 +17,13 @@
 
 <script id="hexo-configurations">
     var NexT = window.NexT || {};
-    var CONFIG = {"hostname":"example.com","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
   </script>
 
   <meta name="description" content="前文说到tcp_v4_rcv为tcp报文接收的总入口。本篇文章则进一步介绍建立连接状态下的	TCP报文接收的处理函数tcp_rcv_established。 tcp_rcv_established() 负责处理 已建立连接 上收到的每一个 TCP报文，并分为fast path和 slow path两种情况进行处理，核心逻辑是完成以下工作：  校验（校验和、PAWS、seq 是否可接受、RST&amp;#x">
 <meta property="og:type" content="article">
 <meta property="og:title" content="TCP输入 快速路径（一）">
-<meta property="og:url" content="http://example.com/2026/01/03/TCPtcp_rcv_established%E8%BE%93%E5%85%A5/index.html">
+<meta property="og:url" content="https://asfdd3.github.io/2026/01/03/TCPtcp_rcv_established%E8%BE%93%E5%85%A5/index.html">
 <meta property="og:site_name" content="日拱一卒">
 <meta property="og:description" content="前文说到tcp_v4_rcv为tcp报文接收的总入口。本篇文章则进一步介绍建立连接状态下的	TCP报文接收的处理函数tcp_rcv_established。 tcp_rcv_established() 负责处理 已建立连接 上收到的每一个 TCP报文，并分为fast path和 slow path两种情况进行处理，核心逻辑是完成以下工作：  校验（校验和、PAWS、seq 是否可接受、RST&amp;#x">
 <meta property="og:locale" content="zh_CN">
@@ -34,7 +34,7 @@
 <meta property="article:tag" content="TCP输入">
 <meta name="twitter:card" content="summary">
 
-<link rel="canonical" href="http://example.com/2026/01/03/TCPtcp_rcv_established%E8%BE%93%E5%85%A5/">
+<link rel="canonical" href="https://asfdd3.github.io/2026/01/03/TCPtcp_rcv_established%E8%BE%93%E5%85%A5/">
 
 
 <script id="page-configurations">
@@ -197,7 +197,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
-    <link itemprop="mainEntityOfPage" href="http://example.com/2026/01/03/TCPtcp_rcv_established%E8%BE%93%E5%85%A5/">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2026/01/03/TCPtcp_rcv_established%E8%BE%93%E5%85%A5/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/avatar.gif">

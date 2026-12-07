@@ -17,13 +17,13 @@
 
 <script id="hexo-configurations">
     var NexT = window.NexT || {};
-    var CONFIG = {"hostname":"example.com","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
   </script>
 
   <meta name="description" content="在TCP确认 tcp_ack（一）的处理流程中可看到，如果数据包携带了sack的信息则会调用tcp_sacktag_write_queue进行处理，核心逻辑可以总结成一句话：把ack报文中携带sack信息关联到重传队列的skb上，给skb打上已经选择确认的标记，同时更新各种统计信息（例如乱序检测状态），具体流程如下所示：  解析sack选项并计算有多少个block 判断第一个块是否为dsack 处">
 <meta property="og:type" content="article">
 <meta property="og:title" content="TCP确认 tcp_sacktag_write_queue（一）">
-<meta property="og:url" content="http://example.com/2025/12/16/TCPsack%E5%A4%84%E7%90%86tcp_sacktag_write_queue/index.html">
+<meta property="og:url" content="https://asfdd3.github.io/2025/12/16/TCPsack%E5%A4%84%E7%90%86tcp_sacktag_write_queue/index.html">
 <meta property="og:site_name" content="日拱一卒">
 <meta property="og:description" content="在TCP确认 tcp_ack（一）的处理流程中可看到，如果数据包携带了sack的信息则会调用tcp_sacktag_write_queue进行处理，核心逻辑可以总结成一句话：把ack报文中携带sack信息关联到重传队列的skb上，给skb打上已经选择确认的标记，同时更新各种统计信息（例如乱序检测状态），具体流程如下所示：  解析sack选项并计算有多少个block 判断第一个块是否为dsack 处">
 <meta property="og:locale" content="zh_CN">
@@ -34,7 +34,7 @@
 <meta property="article:tag" content="TCP确认">
 <meta name="twitter:card" content="summary">
 
-<link rel="canonical" href="http://example.com/2025/12/16/TCPsack%E5%A4%84%E7%90%86tcp_sacktag_write_queue/">
+<link rel="canonical" href="https://asfdd3.github.io/2025/12/16/TCPsack%E5%A4%84%E7%90%86tcp_sacktag_write_queue/">
 
 
 <script id="page-configurations">
@@ -197,7 +197,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
-    <link itemprop="mainEntityOfPage" href="http://example.com/2025/12/16/TCPsack%E5%A4%84%E7%90%86tcp_sacktag_write_queue/">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2025/12/16/TCPsack%E5%A4%84%E7%90%86tcp_sacktag_write_queue/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/avatar.gif">

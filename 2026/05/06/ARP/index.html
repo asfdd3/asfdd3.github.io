@@ -17,13 +17,13 @@
 
 <script id="hexo-configurations">
     var NexT = window.NexT || {};
-    var CONFIG = {"hostname":"example.com","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
   </script>
 
   <meta name="description" content="引言邻居子系统是网络协议栈中负责下一跳邻居管理的通用框架，它主要解决的问题是当内核已经知道数据包该从哪个网卡、发给哪个 IP 后，如何进一步找到对应的二层地址（MAC），以及如何维护这些邻居的可达状态。为此，内核实现了一整套通用机制，包括邻居表管理、状态机、定时器、探测重传、缓存队列以及老化回收等功能。而 ARP 则是这个通用框架在 IPv4 下的具体实现，负责通过 ARP Request&amp;#x2">
 <meta property="og:type" content="article">
 <meta property="og:title" content="ARP初始化（一）">
-<meta property="og:url" content="http://example.com/2026/05/06/ARP/index.html">
+<meta property="og:url" content="https://asfdd3.github.io/2026/05/06/ARP/index.html">
 <meta property="og:site_name" content="日拱一卒">
 <meta property="og:description" content="引言邻居子系统是网络协议栈中负责下一跳邻居管理的通用框架，它主要解决的问题是当内核已经知道数据包该从哪个网卡、发给哪个 IP 后，如何进一步找到对应的二层地址（MAC），以及如何维护这些邻居的可达状态。为此，内核实现了一整套通用机制，包括邻居表管理、状态机、定时器、探测重传、缓存队列以及老化回收等功能。而 ARP 则是这个通用框架在 IPv4 下的具体实现，负责通过 ARP Request&amp;#x2">
 <meta property="og:locale" content="zh_CN">
@@ -33,7 +33,7 @@
 <meta property="article:tag" content="ARP">
 <meta name="twitter:card" content="summary">
 
-<link rel="canonical" href="http://example.com/2026/05/06/ARP/">
+<link rel="canonical" href="https://asfdd3.github.io/2026/05/06/ARP/">
 
 
 <script id="page-configurations">
@@ -196,7 +196,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
-    <link itemprop="mainEntityOfPage" href="http://example.com/2026/05/06/ARP/">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2026/05/06/ARP/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/avatar.gif">

@@ -17,13 +17,13 @@
 
 <script id="hexo-configurations">
     var NexT = window.NexT || {};
-    var CONFIG = {"hostname":"example.com","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
   </script>
 
   <meta name="description" content="尾部丢包探测(TLP)定时器因为 TCP 的 快速重传需要重复 ACK 才能触发，而尾部丢包时往往没有新数据推动 ACK；如果依赖 RTO 定时器又太慢，动辄几百毫秒甚至秒级，造成应用延迟。于是引入 TLP 定时器，在 RTO 之前提前触发一次探测报文，用来快速确认是否真的丢包，从而避免长时间等待 RTO，提高尾部丢包情况下的恢复速度。 TLP使用的定时器与超时重传用的是同一个定时器，具体定定时器">
 <meta property="og:type" content="article">
 <meta property="og:title" content="TCP尾部丢包探测定时器">
-<meta property="og:url" content="http://example.com/2025/08/16/TLP%E5%AE%9A%E6%97%B6%E5%99%A8/index.html">
+<meta property="og:url" content="https://asfdd3.github.io/2025/08/16/TLP%E5%AE%9A%E6%97%B6%E5%99%A8/index.html">
 <meta property="og:site_name" content="日拱一卒">
 <meta property="og:description" content="尾部丢包探测(TLP)定时器因为 TCP 的 快速重传需要重复 ACK 才能触发，而尾部丢包时往往没有新数据推动 ACK；如果依赖 RTO 定时器又太慢，动辄几百毫秒甚至秒级，造成应用延迟。于是引入 TLP 定时器，在 RTO 之前提前触发一次探测报文，用来快速确认是否真的丢包，从而避免长时间等待 RTO，提高尾部丢包情况下的恢复速度。 TLP使用的定时器与超时重传用的是同一个定时器，具体定定时器">
 <meta property="og:locale" content="zh_CN">
@@ -34,7 +34,7 @@
 <meta property="article:tag" content="TCP">
 <meta name="twitter:card" content="summary">
 
-<link rel="canonical" href="http://example.com/2025/08/16/TLP%E5%AE%9A%E6%97%B6%E5%99%A8/">
+<link rel="canonical" href="https://asfdd3.github.io/2025/08/16/TLP%E5%AE%9A%E6%97%B6%E5%99%A8/">
 
 
 <script id="page-configurations">
@@ -197,7 +197,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
-    <link itemprop="mainEntityOfPage" href="http://example.com/2025/08/16/TLP%E5%AE%9A%E6%97%B6%E5%99%A8/">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2025/08/16/TLP%E5%AE%9A%E6%97%B6%E5%99%A8/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/avatar.gif">

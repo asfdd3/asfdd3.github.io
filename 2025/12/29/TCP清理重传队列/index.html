@@ -17,13 +17,13 @@
 
 <script id="hexo-configurations">
     var NexT = window.NexT || {};
-    var CONFIG = {"hostname":"example.com","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
   </script>
 
   <meta name="description" content="tcp_ack中处理完数据包的ack信息后，会调用tcp_clean_rtx_queue把已经确认的数据从重传队列中移除，并维护一系列的状态，整体工作可以总结为以下四点：  清理：把确认了的 skb（或 skb 的一部分）从 tcp_rtx_queue 移除  计数修正：更新 packets_out &#x2F; sacked_out &#x2F; lost_out &#x2F; retrans_out 等 in-flight">
 <meta property="og:type" content="article">
 <meta property="og:title" content="TCP确认 tcp_clean_rtx_queue">
-<meta property="og:url" content="http://example.com/2025/12/29/TCP%E6%B8%85%E7%90%86%E9%87%8D%E4%BC%A0%E9%98%9F%E5%88%97/index.html">
+<meta property="og:url" content="https://asfdd3.github.io/2025/12/29/TCP%E6%B8%85%E7%90%86%E9%87%8D%E4%BC%A0%E9%98%9F%E5%88%97/index.html">
 <meta property="og:site_name" content="日拱一卒">
 <meta property="og:description" content="tcp_ack中处理完数据包的ack信息后，会调用tcp_clean_rtx_queue把已经确认的数据从重传队列中移除，并维护一系列的状态，整体工作可以总结为以下四点：  清理：把确认了的 skb（或 skb 的一部分）从 tcp_rtx_queue 移除  计数修正：更新 packets_out &#x2F; sacked_out &#x2F; lost_out &#x2F; retrans_out 等 in-flight">
 <meta property="og:locale" content="zh_CN">
@@ -34,7 +34,7 @@
 <meta property="article:tag" content="TCP确认">
 <meta name="twitter:card" content="summary">
 
-<link rel="canonical" href="http://example.com/2025/12/29/TCP%E6%B8%85%E7%90%86%E9%87%8D%E4%BC%A0%E9%98%9F%E5%88%97/">
+<link rel="canonical" href="https://asfdd3.github.io/2025/12/29/TCP%E6%B8%85%E7%90%86%E9%87%8D%E4%BC%A0%E9%98%9F%E5%88%97/">
 
 
 <script id="page-configurations">
@@ -197,7 +197,7 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
-    <link itemprop="mainEntityOfPage" href="http://example.com/2025/12/29/TCP%E6%B8%85%E7%90%86%E9%87%8D%E4%BC%A0%E9%98%9F%E5%88%97/">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2025/12/29/TCP%E6%B8%85%E7%90%86%E9%87%8D%E4%BC%A0%E9%98%9F%E5%88%97/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/avatar.gif">
