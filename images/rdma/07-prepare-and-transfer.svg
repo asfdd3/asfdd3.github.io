@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1140" viewBox="0 0 1440 1140"><defs><marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#3169c6"/></marker><marker id="teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#087e8b"/></marker><marker id="orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#b9681b"/></marker></defs><g font-family="Microsoft YaHei, Segoe UI, sans-serif"><rect width="1440" height="1140" fill="#f5f8fc"/>
+<rect x="48" y="44" width="56" height="42" rx="12" fill="#172c46" stroke="none" stroke-width="1.5"/>
+<text x="76" y="73" fill="#fff" font-size="21" font-weight="600" text-anchor="middle">02</text>
+<text x="126" y="78" fill="#172c46" font-size="34" font-weight="700" text-anchor="start">先建立资源，再反复传输数据</text>
+<text x="126" y="117" fill="#52677e" font-size="21" font-weight="400" text-anchor="start">把资源管理与每次通信分开，才能看清硬件 RDMA 的内核旁路发生在哪里</text>
+<rect x="48" y="175" width="1344" height="276" rx="16" fill="#fff" stroke="#cbd7e3" stroke-width="1.5"/>
+<rect x="72" y="203" width="226" height="218" rx="16" fill="#fff2e1" stroke="none" stroke-width="1.5"/>
+<text x="185" y="259" fill="#b9681b" font-size="29" font-weight="600" text-anchor="middle">准备阶段</text>
+<text x="185" y="306" fill="#52677e" font-size="21" font-weight="400" text-anchor="middle">应用、用户库</text>
+<text x="185" y="340" fill="#52677e" font-size="21" font-weight="400" text-anchor="middle">内核和驱动协作</text>
+<text x="185" y="374" fill="#52677e" font-size="21" font-weight="400" text-anchor="middle">建立可用资源</text>
+<rect x="335" y="237" width="228" height="111" rx="14" fill="#fff2e1" stroke="none" stroke-width="1.5"/>
+<text x="449" y="272" fill="#b9681b" font-size="25" font-weight="600" text-anchor="middle">打开设备</text>
+<text x="449" y="302" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">建立用户 context</text>
+<path d="M574,293 L569,293" fill="none" stroke="#b9681b" stroke-width="3" /><polygon points="586,293 569,301 569,285" fill="#b9681b"/>
+<rect x="597" y="237" width="228" height="111" rx="14" fill="#fff2e1" stroke="none" stroke-width="1.5"/>
+<text x="711" y="272" fill="#b9681b" font-size="25" font-weight="600" text-anchor="middle">注册内存</text>
+<text x="711" y="302" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">地址映射和权限</text>
+<path d="M836,293 L831,293" fill="none" stroke="#b9681b" stroke-width="3" /><polygon points="848,293 831,301 831,285" fill="#b9681b"/>
+<rect x="859" y="237" width="228" height="111" rx="14" fill="#fff2e1" stroke="none" stroke-width="1.5"/>
+<text x="973" y="272" fill="#b9681b" font-size="25" font-weight="600" text-anchor="middle">建立队列</text>
+<text x="973" y="302" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">准备工作与完成队列</text>
+<path d="M1098,293 L1093,293" fill="none" stroke="#b9681b" stroke-width="3" /><polygon points="1110,293 1093,301 1093,285" fill="#b9681b"/>
+<rect x="1121" y="237" width="228" height="111" rx="14" fill="#fff2e1" stroke="none" stroke-width="1.5"/>
+<text x="1235" y="272" fill="#b9681b" font-size="25" font-weight="600" text-anchor="middle">配置通信</text>
+<text x="1235" y="302" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">设置双方连接参数</text>
+<text x="850" y="400" fill="#52677e" font-size="22" font-weight="400" text-anchor="middle">不是每发送一条消息，都重新注册内存和创建队列。</text>
+<path d="M720,465 L720,507" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="720,524 712,507 728,507" fill="#3169c6"/>
+<text x="749" y="504" fill="#3169c6" font-size="22" font-weight="600" text-anchor="start">复用已建立的资源</text>
+<rect x="48" y="540" width="1344" height="328" rx="16" fill="#fff" stroke="#cbd7e3" stroke-width="1.5"/>
+<rect x="72" y="568" width="226" height="270" rx="16" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="185" y="629" fill="#3169c6" font-size="29" font-weight="600" text-anchor="middle">传输阶段</text>
+<text x="185" y="677" fill="#52677e" font-size="21" font-weight="400" text-anchor="middle">应用提交工作</text>
+<text x="185" y="713" fill="#52677e" font-size="21" font-weight="400" text-anchor="middle">网卡执行传输</text>
+<text x="185" y="749" fill="#52677e" font-size="21" font-weight="400" text-anchor="middle">应用获取结果</text>
+<rect x="343" y="594" width="284" height="106" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="485" y="629" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">提交请求</text>
+<text x="485" y="659" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">描述本次工作</text>
+<rect x="709" y="594" width="284" height="106" rx="14" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="851" y="629" fill="#087e8b" font-size="25" font-weight="600" text-anchor="middle">网卡执行</text>
+<text x="851" y="659" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">DMA 和传输协议</text>
+<rect x="1075" y="594" width="284" height="106" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="1217" y="629" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">获取完成</text>
+<text x="1217" y="659" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">检查状态，处理结果</text>
+<path d="M640,647 L678,647" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="695,647 678,655 678,639" fill="#3169c6"/>
+<path d="M1007,647 L1043,647" fill="none" stroke="#087e8b" stroke-width="3" /><polygon points="1060,647 1043,655 1043,639" fill="#087e8b"/>
+<path d="M1217,716 L1217,775" fill="none" stroke="#3169c6" stroke-width="2" />
+<path d="M1217,775 L485,775" fill="none" stroke="#3169c6" stroke-width="2" />
+<path d="M485,775 L485,733" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="485,716 493,733 477,733" fill="#3169c6"/>
+<rect x="657" y="750" width="383" height="47" rx="0" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text x="850" y="782" fill="#3169c6" font-size="22" font-weight="500" text-anchor="middle">继续复用队列和已注册缓冲区</text>
+<text x="850" y="835" fill="#52677e" font-size="22" font-weight="400" text-anchor="middle">典型提交 / 轮询快路径无需每次通过内核处理。</text>
+<rect x="48" y="910" width="1344" height="110" rx="16" fill="#f1ebfb" stroke="none" stroke-width="1.5"/>
+<text x="185" y="952" fill="#7655b6" font-size="27" font-weight="600" text-anchor="middle">结束或调整</text>
+<text x="356" y="954" fill="#172c46" font-size="25" font-weight="500" text-anchor="start">协调未完成的工作，再按依赖关系修改或释放资源。</text>
+<text x="356" y="992" fill="#52677e" font-size="21" font-weight="400" text-anchor="start">缓冲区的复用与释放，需要遵守对应操作的完成语义。</text>
+<path d="M48,1075 L1392,1075" fill="none" stroke="#cbd7e3" stroke-width="2" />
+<text x="48" y="1111" fill="#52677e" font-size="19" font-weight="400" text-anchor="start">本图区分工作阶段，准备阶段的排列不是完整 API 调用顺序；事件、异常处理等仍可能涉及内核。</text>
+</g></svg>

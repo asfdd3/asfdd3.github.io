@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1150" viewBox="0 0 1440 1150"><defs><marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#3169c6"/></marker><marker id="teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#087e8b"/></marker><marker id="orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#b9681b"/></marker></defs><g font-family="Microsoft YaHei, Segoe UI, sans-serif"><rect width="1440" height="1150" fill="#f5f8fc"/>
+<rect x="48" y="44" width="56" height="42" rx="12" fill="#172c46" stroke="none" stroke-width="1.5"/>
+<text x="76" y="73" fill="#fff" font-size="21" font-weight="600" text-anchor="middle">04</text>
+<text x="126" y="78" fill="#172c46" font-size="34" font-weight="700" text-anchor="start">RoCEv2：从外层封装到远端内存</text>
+<text x="126" y="117" fill="#52677e" font-size="21" font-weight="400" text-anchor="start">外层负责网络承载，BTH 选择传输上下文，RETH 描述单边访问的远端内存</text>
+<text x="65" y="231" fill="#172c46" font-size="25" font-weight="600" text-anchor="start">RoCEv1</text>
+<rect x="228" y="185" width="150" height="82" rx="10" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="303" y="234" fill="#3169c6" font-size="21" font-weight="600" text-anchor="middle">Ethernet</text>
+<rect x="383" y="185" width="135" height="82" rx="10" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="450.5" y="234" fill="#3169c6" font-size="21" font-weight="600" text-anchor="middle">GRH</text>
+<rect x="523" y="185" width="135" height="82" rx="10" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="590.5" y="234" fill="#087e8b" font-size="21" font-weight="600" text-anchor="middle">BTH</text>
+<rect x="663" y="185" width="380" height="82" rx="10" fill="#fff2e1" stroke="none" stroke-width="1.5"/>
+<text x="853" y="234" fill="#b9681b" font-size="21" font-weight="600" text-anchor="middle">扩展头 / 数据</text>
+<rect x="1048" y="185" width="120" height="82" rx="10" fill="#f1ebfb" stroke="none" stroke-width="1.5"/>
+<text x="1108" y="234" fill="#7655b6" font-size="21" font-weight="600" text-anchor="middle">ICRC</text>
+<rect x="1173" y="185" width="120" height="82" rx="10" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="1233" y="234" fill="#3169c6" font-size="21" font-weight="600" text-anchor="middle">FCS</text>
+<text x="65" y="366" fill="#172c46" font-size="25" font-weight="600" text-anchor="start">RoCEv2</text>
+<rect x="228" y="320" width="150" height="82" rx="10" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="303" y="369" fill="#3169c6" font-size="21" font-weight="600" text-anchor="middle">Ethernet</text>
+<rect x="383" y="320" width="105" height="82" rx="10" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="435.5" y="369" fill="#3169c6" font-size="21" font-weight="600" text-anchor="middle">IP</text>
+<rect x="493" y="320" width="105" height="82" rx="10" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="545.5" y="369" fill="#3169c6" font-size="21" font-weight="600" text-anchor="middle">UDP</text>
+<rect x="603" y="320" width="135" height="82" rx="10" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="670.5" y="369" fill="#087e8b" font-size="21" font-weight="600" text-anchor="middle">BTH</text>
+<rect x="743" y="320" width="300" height="82" rx="10" fill="#fff2e1" stroke="none" stroke-width="1.5"/>
+<text x="893" y="369" fill="#b9681b" font-size="21" font-weight="600" text-anchor="middle">扩展头 / 数据</text>
+<rect x="1048" y="320" width="120" height="82" rx="10" fill="#f1ebfb" stroke="none" stroke-width="1.5"/>
+<text x="1108" y="369" fill="#7655b6" font-size="21" font-weight="600" text-anchor="middle">ICRC</text>
+<rect x="1173" y="320" width="120" height="82" rx="10" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="1233" y="369" fill="#3169c6" font-size="21" font-weight="600" text-anchor="middle">FCS</text>
+<text x="495" y="453" fill="#3169c6" font-size="22" font-weight="600" text-anchor="middle">IP 可路由</text>
+<text x="718" y="453" fill="#3169c6" font-size="22" font-weight="600" text-anchor="middle">UDP 目的端口 4791</text>
+<text x="1100" y="453" fill="#52677e" font-size="21" font-weight="400" text-anchor="middle">扩展头随操作和分段位置变化</text>
+<rect x="64" y="502" width="630" height="326" rx="16" fill="#fff" stroke="#cbd7e3" stroke-width="1.5"/>
+<text x="92" y="550" fill="#087e8b" font-size="28" font-weight="600" text-anchor="start">BTH · 12 字节</text>
+<text x="92" y="589" fill="#52677e" font-size="21" font-weight="400" text-anchor="start">基础传输头：这里仅列关键字段</text>
+<rect x="90" y="617" width="577" height="49" rx="8" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="107" y="650" fill="#087e8b" font-size="22" font-weight="600" text-anchor="start">Opcode</text>
+<text x="647" y="650" fill="#52677e" font-size="20" font-weight="400" text-anchor="end">传输操作 / 分段位置</text>
+<rect x="90" y="677" width="577" height="49" rx="8" fill="#f5f8fc" stroke="none" stroke-width="1.5"/>
+<text x="107" y="710" fill="#087e8b" font-size="22" font-weight="600" text-anchor="start">Destination QP</text>
+<text x="647" y="710" fill="#52677e" font-size="20" font-weight="400" text-anchor="end">目的 QP · 24 bit</text>
+<rect x="90" y="737" width="577" height="49" rx="8" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="107" y="770" fill="#087e8b" font-size="22" font-weight="600" text-anchor="start">PSN</text>
+<text x="647" y="770" fill="#52677e" font-size="20" font-weight="400" text-anchor="end">报文序列号 · 24 bit</text>
+<rect x="730" y="502" width="646" height="326" rx="16" fill="#fff" stroke="#cbd7e3" stroke-width="1.5"/>
+<text x="758" y="550" fill="#b9681b" font-size="28" font-weight="600" text-anchor="start">RETH · 16 字节</text>
+<text x="758" y="589" fill="#52677e" font-size="21" font-weight="400" text-anchor="start">普通 RC WRITE：单包或首包携带</text>
+<rect x="756" y="617" width="593" height="49" rx="8" fill="#fff2e1" stroke="none" stroke-width="1.5"/>
+<text x="773" y="650" fill="#b9681b" font-size="22" font-weight="600" text-anchor="start">Virtual Address</text>
+<text x="1329" y="650" fill="#52677e" font-size="20" font-weight="400" text-anchor="end">64 bit · 远端地址</text>
+<rect x="756" y="677" width="593" height="49" rx="8" fill="#f5f8fc" stroke="none" stroke-width="1.5"/>
+<text x="773" y="710" fill="#b9681b" font-size="22" font-weight="600" text-anchor="start">R_Key</text>
+<text x="1329" y="710" fill="#52677e" font-size="20" font-weight="400" text-anchor="end">32 bit · 远端访问 key</text>
+<rect x="756" y="737" width="593" height="49" rx="8" fill="#fff2e1" stroke="none" stroke-width="1.5"/>
+<text x="773" y="770" fill="#b9681b" font-size="22" font-weight="600" text-anchor="start">DMA Length</text>
+<text x="1329" y="770" fill="#52677e" font-size="20" font-weight="400" text-anchor="end">32 bit · 操作总长度</text>
+<text x="65" y="893" fill="#172c46" font-size="25" font-weight="600" text-anchor="start">一个 WRITE 工作，可以拆成多个传输报文</text>
+<rect x="65" y="923" width="398" height="84" rx="14" fill="#fff2e1" stroke="none" stroke-width="1.5"/>
+<text x="264" y="958" fill="#b9681b" font-size="25" font-weight="600" text-anchor="middle">WRITE FIRST</text>
+<text x="264" y="988" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">BTH + RETH + 数据</text>
+<rect x="522" y="923" width="398" height="84" rx="14" fill="#fff2e1" stroke="none" stroke-width="1.5"/>
+<text x="721" y="958" fill="#b9681b" font-size="25" font-weight="600" text-anchor="middle">WRITE MIDDLE</text>
+<text x="721" y="988" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">BTH + 数据</text>
+<rect x="979" y="923" width="398" height="84" rx="14" fill="#fff2e1" stroke="none" stroke-width="1.5"/>
+<text x="1178" y="958" fill="#b9681b" font-size="25" font-weight="600" text-anchor="middle">WRITE LAST</text>
+<text x="1178" y="988" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">BTH + 数据</text>
+<path d="M475,965 L493,965" fill="none" stroke="#b9681b" stroke-width="3" /><polygon points="510,965 493,973 493,957" fill="#b9681b"/>
+<path d="M932,965 L950,965" fill="none" stroke="#b9681b" stroke-width="3" /><polygon points="967,965 950,973 950,957" fill="#b9681b"/>
+<path d="M48,1085 L1392,1085" fill="none" stroke="#cbd7e3" stroke-width="2" />
+<text x="48" y="1121" fill="#52677e" font-size="19" font-weight="400" text-anchor="start">字段块宽不代表字节比例；省略可选 VLAN、填充等细节。RETH 不会出现在每个分段中。</text>
+</g></svg>

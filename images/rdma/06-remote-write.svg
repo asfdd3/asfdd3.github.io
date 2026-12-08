@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1040" viewBox="0 0 1440 1040"><defs><marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#3169c6"/></marker><marker id="teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#087e8b"/></marker><marker id="orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#b9681b"/></marker></defs><g font-family="Microsoft YaHei, Segoe UI, sans-serif"><rect width="1440" height="1040" fill="#f5f8fc"/>
+<rect x="48" y="44" width="56" height="42" rx="12" fill="#172c46" stroke="none" stroke-width="1.5"/>
+<text x="76" y="73" fill="#fff" font-size="21" font-weight="600" text-anchor="middle">03</text>
+<text x="126" y="78" fill="#172c46" font-size="34" font-weight="700" text-anchor="start">一次远程写入，由两端网卡共同完成</text>
+<text x="126" y="117" fill="#52677e" font-size="21" font-weight="400" text-anchor="start">示例：A 将本地 4 KiB 数据写入 B 已授权的缓冲区；采用普通 RC WRITE、非 Inline</text>
+<rect x="48" y="170" width="590" height="650" rx="16" fill="#fff" stroke="#cbd7e3" stroke-width="1.5"/>
+<rect x="802" y="170" width="590" height="650" rx="16" fill="#fff" stroke="#cbd7e3" stroke-width="1.5"/>
+<text x="80" y="220" fill="#3169c6" font-size="29" font-weight="600" text-anchor="start">主机 A · 发起端</text>
+<text x="834" y="220" fill="#087e8b" font-size="29" font-weight="600" text-anchor="start">主机 B · 目标端</text>
+<rect x="88" y="275" width="510" height="100" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="343" y="310" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">已注册的用户内存</text>
+<text x="343" y="340" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">本地待发送数据：4 KiB</text>
+<rect x="842" y="275" width="510" height="100" rx="14" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="1097" y="310" fill="#087e8b" font-size="25" font-weight="600" text-anchor="middle">已注册的用户内存</text>
+<text x="1097" y="340" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">允许远端写入的目标缓冲区</text>
+<rect x="305" y="452" width="293" height="137" rx="14" fill="#fff2e1" stroke="none" stroke-width="1.5"/>
+<text x="451" y="489" fill="#b9681b" font-size="23" font-weight="600" text-anchor="middle">应用提交 WRITE</text>
+<text x="451" y="527" fill="#52677e" font-size="20" font-weight="400" text-anchor="middle">本地地址、长度、lkey</text>
+<text x="451" y="558" fill="#52677e" font-size="20" font-weight="400" text-anchor="middle">远端地址、rkey</text>
+<rect x="88" y="680" width="510" height="90" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="343" y="715" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">A 的 RDMA 网卡</text>
+<text x="343" y="745" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">读取本地数据，组织 RoCEv2 报文</text>
+<rect x="842" y="680" width="510" height="90" rx="14" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="1097" y="715" fill="#087e8b" font-size="25" font-weight="600" text-anchor="middle">B 的 RDMA 网卡</text>
+<text x="1097" y="745" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">处理传输，校验远端内存访问</text>
+<path d="M170,391 L170,647" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="170,664 162,647 178,647" fill="#3169c6"/>
+<text x="194" y="484" fill="#3169c6" font-size="21" font-weight="400" text-anchor="start">① 本机</text>
+<text x="194" y="517" fill="#3169c6" font-size="21" font-weight="400" text-anchor="start">DMA 读取</text>
+<path d="M451,605 L451,647" fill="none" stroke="#b9681b" stroke-width="3" /><polygon points="451,664 443,647 459,647" fill="#b9681b"/>
+<text x="475" y="643" fill="#b9681b" font-size="20" font-weight="400" text-anchor="start">提交工作</text>
+<path d="M613,725 L809,725" fill="none" stroke="#087e8b" stroke-width="3" /><polygon points="826,725 809,733 809,717" fill="#087e8b"/>
+<text x="720" y="643" fill="#087e8b" font-size="22" font-weight="400" text-anchor="middle">② RoCEv2</text>
+<text x="720" y="676" fill="#087e8b" font-size="22" font-weight="400" text-anchor="middle">网络传输</text>
+<path d="M1100,664 L1100,408" fill="none" stroke="#087e8b" stroke-width="3" /><polygon points="1100,391 1108,408 1092,408" fill="#087e8b"/>
+<text x="1069" y="491" fill="#087e8b" font-size="21" font-weight="600" text-anchor="end">③ 本机</text>
+<text x="1069" y="526" fill="#087e8b" font-size="21" font-weight="400" text-anchor="end">DMA 写入</text>
+<rect x="1144" y="450" width="191" height="140" rx="12" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="1239" y="489" fill="#087e8b" font-size="20" font-weight="400" text-anchor="middle">检查内存范围</text>
+<text x="1239" y="523" fill="#087e8b" font-size="20" font-weight="400" text-anchor="middle">访问 key</text>
+<text x="1239" y="557" fill="#087e8b" font-size="20" font-weight="400" text-anchor="middle">写入权限</text>
+<rect x="65" y="854" width="1310" height="85" rx="16" fill="#fff" stroke="#cbd7e3" stroke-width="1.5"/>
+<text x="720" y="889" fill="#172c46" font-size="23" font-weight="500" text-anchor="middle">两次 DMA 分别发生在 A、B 本机；两台主机之间传输的是网络报文。</text>
+<text x="720" y="921" fill="#52677e" font-size="21" font-weight="400" text-anchor="middle">远端地址用于设备访问，不会变成 A 进程可以直接解引用的指针。</text>
+<path d="M48,975 L1392,975" fill="none" stroke="#cbd7e3" stroke-width="2" />
+<text x="48" y="1011" fill="#52677e" font-size="19" font-weight="400" text-anchor="start">仅示意 WRITE 的数据方向，省略协议确认与本地完成；B 仍需通过应用协议获知数据何时可用。</text>
+</g></svg>

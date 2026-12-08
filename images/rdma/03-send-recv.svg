@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1060" viewBox="0 0 1440 1060"><defs><marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#3169c6"/></marker><marker id="teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#087e8b"/></marker><marker id="orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#b9681b"/></marker></defs><g font-family="Microsoft YaHei, Segoe UI, sans-serif"><rect width="1440" height="1060" fill="#f5f8fc"/>
+<rect x="48" y="44" width="56" height="42" rx="12" fill="#172c46" stroke="none" stroke-width="1.5"/>
+<text x="76" y="73" fill="#fff" font-size="21" font-weight="600" text-anchor="middle">03</text>
+<text x="126" y="78" fill="#172c46" font-size="34" font-weight="700" text-anchor="start">一次 RC SEND / RECV</text>
+<text x="126" y="117" fill="#52677e" font-size="21" font-weight="400" text-anchor="start">接收端先准备缓冲区，发送端提交工作，网卡完成协议和数据搬运</text>
+<rect x="50" y="165" width="220" height="70" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="160" y="208" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">A 进程</text>
+<path d="M160,249 L160,902" fill="none" stroke="#cbd7e3" stroke-width="2" stroke-dasharray="7 8"/>
+<rect x="395" y="165" width="220" height="70" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="505" y="208" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">A 网卡</text>
+<path d="M505,249 L505,902" fill="none" stroke="#cbd7e3" stroke-width="2" stroke-dasharray="7 8"/>
+<rect x="825" y="165" width="220" height="70" rx="14" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="935" y="208" fill="#087e8b" font-size="25" font-weight="600" text-anchor="middle">B 网卡</text>
+<path d="M935,249 L935,902" fill="none" stroke="#cbd7e3" stroke-width="2" stroke-dasharray="7 8"/>
+<rect x="1170" y="165" width="220" height="70" rx="14" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="1280" y="208" fill="#087e8b" font-size="25" font-weight="600" text-anchor="middle">B 进程</text>
+<path d="M1280,249 L1280,902" fill="none" stroke="#cbd7e3" stroke-width="2" stroke-dasharray="7 8"/>
+<path d="M1270,290 L964,290" fill="none" stroke="#087e8b" stroke-width="3" /><polygon points="947,290 964,282 964,298" fill="#087e8b"/>
+<text x="1110" y="273" fill="#087e8b" font-size="21" font-weight="400" text-anchor="middle">Post Recv：准备 RQ WQE</text>
+<path d="M170,389 L476,389" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="493,389 476,397 476,381" fill="#3169c6"/>
+<text x="333" y="370" fill="#3169c6" font-size="21" font-weight="400" text-anchor="middle">Post Send：填写 WQE、通知</text>
+<rect x="371" y="432" width="268" height="58" rx="12" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="505" y="469" fill="#3169c6" font-size="21" font-weight="400" text-anchor="middle">DMA 读取发送缓冲区</text>
+<path d="M517,538 L906,538" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="923,538 906,546 906,530" fill="#3169c6"/>
+<text x="720" y="519" fill="#3169c6" font-size="23" font-weight="600" text-anchor="middle">RoCEv2 SEND 数据报文</text>
+<rect x="806" y="576" width="258" height="58" rx="12" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="935" y="613" fill="#087e8b" font-size="21" font-weight="400" text-anchor="middle">DMA 写入接收缓冲区</text>
+<path d="M923,686 L534,686" fill="none" stroke="#087e8b" stroke-width="3" /><polygon points="517,686 534,678 534,694" fill="#087e8b"/>
+<text x="720" y="667" fill="#087e8b" font-size="22" font-weight="400" text-anchor="middle">RC 协议确认（示意）</text>
+<path d="M947,762 L1251,762" fill="none" stroke="#087e8b" stroke-width="3" /><polygon points="1268,762 1251,770 1251,754" fill="#087e8b"/>
+<text x="1110" y="743" fill="#087e8b" font-size="21" font-weight="400" text-anchor="middle">接收完成 → Poll CQ</text>
+<path d="M493,841 L189,841" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="172,841 189,833 189,849" fill="#3169c6"/>
+<text x="333" y="822" fill="#3169c6" font-size="21" font-weight="400" text-anchor="middle">所请求的发送完成 → Poll CQ</text>
+<text x="720" y="956" fill="#172c46" font-size="23" font-weight="500" text-anchor="middle">发送完成 ≠ 远端业务已处理；两端何时轮询到完成，没有固定先后顺序。</text>
+<path d="M48,995 L1392,995" fill="none" stroke="#cbd7e3" stroke-width="2" />
+<text x="48" y="1031" fill="#52677e" font-size="19" font-weight="400" text-anchor="start">普通 RC、私有 RQ、请求发送完成的示例；ACK 的生成和合并策略未在图中展开。</text>
+</g></svg>

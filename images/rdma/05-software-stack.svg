@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1160" viewBox="0 0 1440 1160"><defs><marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#3169c6"/></marker><marker id="teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#087e8b"/></marker><marker id="orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#b9681b"/></marker></defs><g font-family="Microsoft YaHei, Segoe UI, sans-serif"><rect width="1440" height="1160" fill="#f5f8fc"/>
+<rect x="48" y="44" width="56" height="42" rx="12" fill="#172c46" stroke="none" stroke-width="1.5"/>
+<text x="76" y="73" fill="#fff" font-size="21" font-weight="600" text-anchor="middle">05</text>
+<text x="126" y="78" fill="#172c46" font-size="34" font-weight="700" text-anchor="start">Linux RDMA 软件栈：两条路径</text>
+<text x="126" y="117" fill="#52677e" font-size="21" font-weight="400" text-anchor="start">同一个 verbs 接口体系，资源管理与典型数据快路径有不同的软硬件分工</text>
+<rect x="480" y="162" width="480" height="76" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="720" y="197" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">应用程序</text>
+<text x="720" y="227" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">使用统一的 verbs 接口</text>
+<text x="360" y="292" fill="#3169c6" font-size="29" font-weight="600" text-anchor="middle">资源管理路径</text>
+<text x="1080" y="292" fill="#087e8b" font-size="29" font-weight="600" text-anchor="middle">典型数据快路径</text>
+<path d="M565,252 L565,299" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="565,316 557,299 573,299" fill="#3169c6"/>
+<path d="M875,252 L875,299" fill="none" stroke="#087e8b" stroke-width="3" /><polygon points="875,316 867,299 883,299" fill="#087e8b"/>
+<rect x="65" y="335" width="590" height="112" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="360" y="370" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">libibverbs / hns provider</text>
+<text x="360" y="400" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">准备对象、队列和用户内核命令</text>
+<rect x="785" y="335" width="590" height="112" rx="14" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="1080" y="370" fill="#087e8b" font-size="25" font-weight="600" text-anchor="middle">libibverbs / hns provider</text>
+<text x="1080" y="400" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">填写 WQE、提交工作、解析 CQE</text>
+<path d="M48,515 L1392,515" fill="none" stroke="#cbd7e3" stroke-width="2" stroke-dasharray="7 8"/>
+<rect x="59" y="487" width="177" height="50" rx="0" fill="#f5f8fc" stroke="none" stroke-width="1.5"/>
+<text x="75" y="521" fill="#52677e" font-size="20" font-weight="400" text-anchor="start">用户态 / 内核态</text>
+<path d="M360,460 L360,563" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="360,580 352,563 368,563" fill="#3169c6"/>
+<rect x="65" y="595" width="590" height="90" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="360" y="630" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">uverbs / RDMA core</text>
+<text x="360" y="660" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">对象生命周期、通用参数与资源管理</text>
+<path d="M360,697 L360,729" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="360,746 352,729 368,729" fill="#3169c6"/>
+<rect x="65" y="760" width="590" height="90" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="360" y="795" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">hns_roce 内核驱动</text>
+<text x="360" y="825" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">硬件上下文、资源、权限和映射</text>
+<path d="M360,863 L360,946" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="360,963 352,946 368,946" fill="#3169c6"/>
+<path d="M1320,460 L1320,946" fill="none" stroke="#087e8b" stroke-width="3" /><polygon points="1320,963 1312,946 1328,946" fill="#087e8b"/>
+<path d="M838,963 L838,477" fill="none" stroke="#087e8b" stroke-width="3" stroke-dasharray="8 7"/><polygon points="838,460 846,477 830,477" fill="#087e8b"/>
+<rect x="902" y="585" width="338" height="246" rx="16" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="1071" y="634" fill="#087e8b" font-size="25" font-weight="600" text-anchor="middle">已建立的资源与映射</text>
+<text x="1071" y="681" fill="#087e8b" font-size="23" font-weight="400" text-anchor="middle">WQE / 用户缓冲区</text>
+<text x="1071" y="724" fill="#087e8b" font-size="23" font-weight="400" text-anchor="middle">Doorbell / 设备访问区</text>
+<text x="1071" y="767" fill="#087e8b" font-size="23" font-weight="400" text-anchor="middle">CQ / CQE</text>
+<text x="1071" y="896" fill="#087e8b" font-size="23" font-weight="600" text-anchor="middle">提交工作 ↓       ↑ 完成结果</text>
+<rect x="65" y="980" width="1310" height="82" rx="14" fill="#fff2e1" stroke="none" stroke-width="1.5"/>
+<text x="720" y="1015" fill="#b9681b" font-size="25" font-weight="600" text-anchor="middle">RDMA 网卡</text>
+<text x="720" y="1045" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">DMA · 报文生成与解析 · RC 传输处理 · 完成结果</text>
+<path d="M48,1095 L1392,1095" fill="none" stroke="#cbd7e3" stroke-width="2" />
+<text x="48" y="1131" fill="#52677e" font-size="19" font-weight="400" text-anchor="start">范围：硬件 RDMA 的常见提交 / 轮询路径。事件、异常和资源管理仍可能进入内核。</text>
+</g></svg>

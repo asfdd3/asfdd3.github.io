@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1040" viewBox="0 0 1440 1040"><defs><marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#3169c6"/></marker><marker id="teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#087e8b"/></marker><marker id="orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#b9681b"/></marker></defs><g font-family="Microsoft YaHei, Segoe UI, sans-serif"><rect width="1440" height="1040" fill="#f5f8fc"/>
+<rect x="48" y="44" width="56" height="42" rx="12" fill="#172c46" stroke="none" stroke-width="1.5"/>
+<text x="76" y="73" fill="#fff" font-size="21" font-weight="600" text-anchor="middle">01</text>
+<text x="126" y="78" fill="#172c46" font-size="34" font-weight="700" text-anchor="start">数据经过哪里：socket 与硬件 RDMA</text>
+<text x="126" y="117" fill="#52677e" font-size="21" font-weight="400" text-anchor="start">比较常见的拷贝式 socket 路径，以及资源准备完成后的非 Inline SEND/RECV</text>
+<rect x="48" y="155" width="648" height="785" rx="16" fill="#fff" stroke="#cbd7e3" stroke-width="1.5"/>
+<text x="76" y="201" fill="#172c46" font-size="30" font-weight="600" text-anchor="start">TCP socket</text>
+<text x="76" y="237" fill="#52677e" font-size="21" font-weight="400" text-anchor="start">内核协议栈组织收发</text>
+<text x="215" y="290" fill="#52677e" font-size="23" font-weight="600" text-anchor="middle">主机 A</text>
+<text x="529" y="290" fill="#52677e" font-size="23" font-weight="600" text-anchor="middle">主机 B</text>
+<rect x="744" y="155" width="648" height="785" rx="16" fill="#fff" stroke="#cbd7e3" stroke-width="1.5"/>
+<text x="772" y="201" fill="#172c46" font-size="30" font-weight="600" text-anchor="start">硬件 RDMA</text>
+<text x="772" y="237" fill="#52677e" font-size="21" font-weight="400" text-anchor="start">网卡访问已注册的用户缓冲区</text>
+<text x="911" y="290" fill="#52677e" font-size="23" font-weight="600" text-anchor="middle">主机 A</text>
+<text x="1225" y="290" fill="#52677e" font-size="23" font-weight="600" text-anchor="middle">主机 B</text>
+<rect x="80" y="320" width="268" height="88" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="214" y="355" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">用户发送缓冲区</text>
+<text x="214" y="385" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">应用准备的数据</text>
+<rect x="396" y="320" width="268" height="88" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="530" y="355" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">用户接收缓冲区</text>
+<text x="530" y="385" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">应用读取数据</text>
+<rect x="80" y="493" width="268" height="88" rx="14" fill="#fff2e1" stroke="none" stroke-width="1.5"/>
+<text x="214" y="528" fill="#b9681b" font-size="25" font-weight="600" text-anchor="middle">内核发送缓冲区</text>
+<text x="214" y="558" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">普通 socket 路径</text>
+<rect x="396" y="493" width="268" height="88" rx="14" fill="#fff2e1" stroke="none" stroke-width="1.5"/>
+<text x="530" y="528" fill="#b9681b" font-size="25" font-weight="600" text-anchor="middle">内核接收缓冲区</text>
+<text x="530" y="558" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">普通 socket 路径</text>
+<path d="M214,415 L214,466" fill="none" stroke="#b9681b" stroke-width="3" /><polygon points="214,483 206,466 222,466" fill="#b9681b"/>
+<text x="230" y="459" fill="#b9681b" font-size="20" font-weight="400" text-anchor="start">CPU 拷贝</text>
+<path d="M530,483 L530,432" fill="none" stroke="#b9681b" stroke-width="3" /><polygon points="530,415 538,432 522,432" fill="#b9681b"/>
+<text x="546" y="459" fill="#b9681b" font-size="20" font-weight="400" text-anchor="start">CPU 拷贝</text>
+<rect x="80" y="724" width="268" height="84" rx="14" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="214" y="759" fill="#087e8b" font-size="25" font-weight="600" text-anchor="middle">网卡</text>
+<text x="214" y="789" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">DMA 读取内核缓冲区</text>
+<rect x="396" y="724" width="268" height="84" rx="14" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="530" y="759" fill="#087e8b" font-size="25" font-weight="600" text-anchor="middle">网卡</text>
+<text x="530" y="789" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">DMA 写入内核缓冲区</text>
+<path d="M214,590 L214,694" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="214,711 206,694 222,694" fill="#3169c6"/>
+<path d="M530,711 L530,607" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="530,590 538,607 522,607" fill="#3169c6"/>
+<text x="235" y="636" fill="#52677e" font-size="20" font-weight="400" text-anchor="start">协议处理</text>
+<text x="235" y="669" fill="#52677e" font-size="20" font-weight="400" text-anchor="start">驱动</text>
+<text x="551" y="636" fill="#52677e" font-size="20" font-weight="400" text-anchor="start">协议处理</text>
+<text x="551" y="669" fill="#52677e" font-size="20" font-weight="400" text-anchor="start">驱动</text>
+<path d="M354,766 L371,766" fill="none" stroke="#087e8b" stroke-width="3" /><polygon points="388,766 371,774 371,758" fill="#087e8b"/>
+<text x="372" y="701" fill="#087e8b" font-size="19" font-weight="400" text-anchor="middle">网络</text>
+<text x="372" y="861" fill="#52677e" font-size="21" font-weight="400" text-anchor="middle">CPU 参与协议处理和缓冲区管理</text>
+<text x="372" y="893" fill="#52677e" font-size="21" font-weight="400" text-anchor="middle">图中未展开零拷贝接口及各类卸载</text>
+<rect x="776" y="320" width="268" height="88" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="910" y="355" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">用户发送缓冲区</text>
+<text x="910" y="385" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">已注册 MR</text>
+<rect x="1092" y="320" width="268" height="88" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="1226" y="355" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">用户接收缓冲区</text>
+<text x="1226" y="385" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">已注册 MR</text>
+<rect x="776" y="724" width="268" height="84" rx="14" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="910" y="759" fill="#087e8b" font-size="25" font-weight="600" text-anchor="middle">RDMA 网卡</text>
+<text x="910" y="789" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">DMA 读取用户缓冲区</text>
+<rect x="1092" y="724" width="268" height="84" rx="14" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="1226" y="759" fill="#087e8b" font-size="25" font-weight="600" text-anchor="middle">RDMA 网卡</text>
+<text x="1226" y="789" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">DMA 写入用户缓冲区</text>
+<path d="M910,423 L910,691" fill="none" stroke="#087e8b" stroke-width="3" /><polygon points="910,708 902,691 918,691" fill="#087e8b"/>
+<path d="M1226,708 L1226,440" fill="none" stroke="#087e8b" stroke-width="3" /><polygon points="1226,423 1234,440 1218,440" fill="#087e8b"/>
+<rect x="946" y="470" width="244" height="174" rx="16" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="1068" y="512" fill="#087e8b" font-size="21" font-weight="400" text-anchor="middle">数据快路径</text>
+<text x="1068" y="548" fill="#087e8b" font-size="21" font-weight="400" text-anchor="middle">无需经过普通 socket</text>
+<text x="1068" y="584" fill="#087e8b" font-size="21" font-weight="400" text-anchor="middle">内核收发缓冲区</text>
+<path d="M1050,766 L1067,766" fill="none" stroke="#087e8b" stroke-width="3" /><polygon points="1084,766 1067,774 1067,758" fill="#087e8b"/>
+<text x="1068" y="701" fill="#087e8b" font-size="19" font-weight="400" text-anchor="middle">网络</text>
+<text x="1068" y="861" fill="#52677e" font-size="21" font-weight="400" text-anchor="middle">应用仍需提交工作和获取完成</text>
+<text x="1068" y="893" fill="#52677e" font-size="21" font-weight="400" text-anchor="middle">内核负责资源、权限和必要的映射</text>
+<path d="M48,975 L1392,975" fill="none" stroke="#cbd7e3" stroke-width="2" />
+<text x="48" y="1011" fill="#52677e" font-size="19" font-weight="400" text-anchor="start">范围：典型硬件 RDMA。资源管理仍需要内核；普通网络同样使用 DMA。</text>
+</g></svg>

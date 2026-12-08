@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1120" viewBox="0 0 1440 1120"><defs><marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#3169c6"/></marker><marker id="teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#087e8b"/></marker><marker id="orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#b9681b"/></marker></defs><g font-family="Microsoft YaHei, Segoe UI, sans-serif"><rect width="1440" height="1120" fill="#f5f8fc"/>
+<rect x="48" y="44" width="56" height="42" rx="12" fill="#172c46" stroke="none" stroke-width="1.5"/>
+<text x="76" y="73" fill="#fff" font-size="21" font-weight="600" text-anchor="middle">02</text>
+<text x="126" y="78" fill="#172c46" font-size="34" font-weight="700" text-anchor="start">一次通信需要哪些对象</text>
+<text x="126" y="117" fill="#52677e" font-size="21" font-weight="400" text-anchor="start">先看资源之间的关系，再区分应用请求、设备描述和完成结果</text>
+<rect x="550" y="165" width="340" height="88" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="720" y="200" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">设备 context</text>
+<text x="720" y="230" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">打开设备后建立的用户上下文</text>
+<path d="M610,267 L351.6340616732028,321.49172517437904" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="335,325 349.983108814087,313.66393144581303 353.28501453231854,329.31951890294505" fill="#3169c6"/>
+<path d="M830,267 L1083.3791628039103,321.4295979356548" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="1100,325 1081.6989735971597,329.2511683808735 1085.0593520106609,313.6080274904361" fill="#3169c6"/>
+<rect x="75" y="335" width="520" height="96" rx="14" fill="#f1ebfb" stroke="none" stroke-width="1.5"/>
+<text x="335" y="370" fill="#7655b6" font-size="25" font-weight="600" text-anchor="middle">PD：保护域</text>
+<text x="335" y="400" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">组织 QP、MR 等资源的保护关系</text>
+<rect x="845" y="335" width="520" height="96" rx="14" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="1105" y="370" fill="#087e8b" font-size="25" font-weight="600" text-anchor="middle">CQ：完成队列</text>
+<text x="1105" y="400" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">QP 创建时关联发送 / 接收完成队列</text>
+<path d="M210,445 L210,503" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="210,520 202,503 218,503" fill="#3169c6"/>
+<path d="M485,445 L595.4226202628868,511.25357215773204" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="610,520 591.3066542194665,518.1135155634324 599.538586306307,504.3936287520317" fill="#3169c6"/>
+<rect x="70" y="535" width="280" height="105" rx="14" fill="#f1ebfb" stroke="none" stroke-width="1.5"/>
+<text x="210" y="570" fill="#7655b6" font-size="25" font-weight="600" text-anchor="middle">MR：注册内存</text>
+<text x="210" y="600" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">范围、权限、地址转换</text>
+<rect x="470" y="535" width="560" height="205" rx="18" fill="#fff" stroke="#3169c6" stroke-width="1.5"/>
+<text x="750" y="576" fill="#3169c6" font-size="27" font-weight="600" text-anchor="middle">QP：普通 RC 队列对</text>
+<rect x="495" y="604" width="245" height="102" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="617.5" y="639" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">SQ</text>
+<text x="617.5" y="669" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">SEND / WRITE / READ</text>
+<rect x="760" y="604" width="245" height="102" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="882.5" y="639" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">RQ</text>
+<text x="882.5" y="669" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">预先提供接收缓冲区</text>
+<path d="M1105,445 L1105,588" fill="none" stroke="#087e8b" stroke-width="3" stroke-dasharray="8 7"/><polygon points="1105,605 1097,588 1113,588" fill="#087e8b"/>
+<path d="M1105,605 L1061,605" fill="none" stroke="#087e8b" stroke-width="3" stroke-dasharray="8 7"/><polygon points="1044,605 1061,597 1061,613" fill="#087e8b"/>
+<text x="1125" y="534" fill="#087e8b" font-size="22" font-weight="400" text-anchor="start">关联 CQ</text>
+<text x="1125" y="567" fill="#52677e" font-size="20" font-weight="400" text-anchor="start">可共享</text>
+<path d="M362,587 L439,587" fill="none" stroke="#7655b6" stroke-width="3" stroke-dasharray="8 7"/><polygon points="456,587 439,595 439,579" fill="#7655b6"/>
+<text x="210" y="681" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">SGE 提供本地地址、长度和 lkey</text>
+<text x="75" y="811" fill="#172c46" font-size="25" font-weight="600" text-anchor="start">请求描述怎样变成完成结果</text>
+<rect x="64" y="850" width="216" height="100" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="172" y="885" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">WR / SGE</text>
+<text x="172" y="915" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">应用描述工作</text>
+<path d="M291,900 L309,900" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="326,900 309,908 309,892" fill="#3169c6"/>
+<rect x="338" y="850" width="216" height="100" rx="14" fill="#eaf1ff" stroke="none" stroke-width="1.5"/>
+<text x="446" y="885" fill="#3169c6" font-size="25" font-weight="600" text-anchor="middle">WQE</text>
+<text x="446" y="915" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">provider 填写</text>
+<path d="M565,900 L583,900" fill="none" stroke="#3169c6" stroke-width="3" /><polygon points="600,900 583,908 583,892" fill="#3169c6"/>
+<rect x="612" y="850" width="216" height="100" rx="14" fill="#fff2e1" stroke="none" stroke-width="1.5"/>
+<text x="720" y="885" fill="#b9681b" font-size="25" font-weight="600" text-anchor="middle">网卡</text>
+<text x="720" y="915" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">执行工作</text>
+<path d="M839,900 L857,900" fill="none" stroke="#087e8b" stroke-width="3" /><polygon points="874,900 857,908 857,892" fill="#087e8b"/>
+<rect x="886" y="850" width="216" height="100" rx="14" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="994" y="885" fill="#087e8b" font-size="25" font-weight="600" text-anchor="middle">CQE</text>
+<text x="994" y="915" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">设备完成项</text>
+<path d="M1113,900 L1131,900" fill="none" stroke="#087e8b" stroke-width="3" /><polygon points="1148,900 1131,908 1131,892" fill="#087e8b"/>
+<rect x="1160" y="850" width="216" height="100" rx="14" fill="#e5f6f3" stroke="none" stroke-width="1.5"/>
+<text x="1268" y="885" fill="#087e8b" font-size="25" font-weight="600" text-anchor="middle">WC</text>
+<text x="1268" y="915" fill="#52677e" font-size="19" font-weight="400" text-anchor="middle">应用得到的结果</text>
+<text x="720" y="1009" fill="#52677e" font-size="22" font-weight="400" text-anchor="middle">一个工作请求可能对应多个网络报文；CQ 不属于 PD，CQ 与 QP 也不是一一对应。</text>
+<path d="M48,1055 L1392,1055" fill="none" stroke="#cbd7e3" stroke-width="2" />
+<text x="48" y="1091" fill="#52677e" font-size="19" font-weight="400" text-anchor="start">实线表示本图中的资源组织关系，虚线表示使用或关联；省略 context 到其他对象的隐含关联。</text>
+</g></svg>
