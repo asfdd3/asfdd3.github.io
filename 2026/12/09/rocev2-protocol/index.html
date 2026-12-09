@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 7.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+  </script>
+
+  <meta name="description" content="原文出处　InfiniBand Trade Association（IBTA），Supplement to InfiniBand Architecture Specification, Volume 1, Release 1.2.1 — Annex A17: RoCEv2，2014 年 9 月 2 日。本文为非官方中文译文。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="RDMA 入门（二）｜RoCEv2 协议规范中文译文">
+<meta property="og:url" content="https://asfdd3.github.io/2026/12/09/rocev2-protocol/index.html">
+<meta property="og:site_name" content="日拱一卒">
+<meta property="og:description" content="原文出处　InfiniBand Trade Association（IBTA），Supplement to InfiniBand Architecture Specification, Volume 1, Release 1.2.1 — Annex A17: RoCEv2，2014 年 9 月 2 日。本文为非官方中文译文。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-09T04:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-09T15:31:28.709Z">
+<meta property="article:author" content="zhangm">
+<meta property="article:tag" content="RDMA">
+<meta property="article:tag" content="RoCEv2">
+<meta name="twitter:card" content="summary">
+
+<link rel="canonical" href="https://asfdd3.github.io/2026/12/09/rocev2-protocol/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+
+  <title>RDMA 入门（二）｜RoCEv2 协议规范中文译文 | 日拱一卒</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">日拱一卒</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-about">
+
+    <a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a>
+
+  </li>
+        <li class="menu-item menu-item-categories">
+
+    <a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocapitalize="off"
+           placeholder="搜索..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div id="search-result">
+  <div id="no-result">
+    <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+  <a role="button" class="book-mark-link book-mark-link-fixed"></a>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post posts-expand">
+            
+
+    
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2026/12/09/rocev2-protocol/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="zhangm">
+      <meta itemprop="description" content="协议栈源码学习">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="日拱一卒">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          RDMA 入门（二）｜RoCEv2 协议规范中文译文
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">发表于</span>
+              
+
+              <time title="创建时间：2026-12-09 12:00:00 / 修改时间：23:31:28" itemprop="dateCreated datePublished" datetime="2026-12-09T12:00:00+08:00">2026-12-09</time>
+            </span>
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-folder"></i>
+              </span>
+              <span class="post-meta-item-text">分类于</span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                  <a href="/categories/RDMA%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0/" itemprop="url" rel="index"><span itemprop="name">RDMA源码学习</span></a>
+                </span>
+            </span>
+
+          
+            <span class="post-meta-item" title="阅读次数" id="busuanzi_container_page_pv" style="display: none;">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-eye"></i>
+              </span>
+              <span class="post-meta-item-text">阅读次数：</span>
+              <span id="busuanzi_value_page_pv"></span>
+            </span>
+  
+  <span class="post-meta-item">
+    
+      <span class="post-meta-item-icon">
+        <i class="far fa-comment"></i>
+      </span>
+      <span class="post-meta-item-text">Valine：</span>
+    
+    <a title="valine" href="/2026/12/09/rocev2-protocol/#valine-comments" itemprop="discussionUrl">
+      <span class="post-comments-count valine-comment-count" data-xid="/2026/12/09/rocev2-protocol/" itemprop="commentCount"></span>
+    </a>
+  </span>
+  
+  
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <blockquote>
+<p><strong>原文出处</strong>　InfiniBand Trade Association（IBTA），<em>Supplement to InfiniBand Architecture Specification, Volume 1, Release 1.2.1 — Annex A17: RoCEv2</em>，2014 年 9 月 2 日。本文为非官方中文译文。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="A17-1-引言"><a href="#A17-1-引言" class="headerlink" title="A17.1　引言"></a>A17.1　引言</h2><p>本文是《InfiniBand 架构规范》第 1 卷第 1.2.1 版的附录，以下将该卷简称为“基础规范”。本附录属于可选规范：实现者可以选择是否实现所述特性；一旦实现，就必须遵守本附录中的符合性条款。</p>
+<p>本规范沿用 RoCE 附录（基础规范附录 A16）的设计思路，定义一种新的 InfiniBand 协议变体。它采用 IP 网络层，以 IP 头替代 InfiniBand 的全局路由头（GRH），使报文可以经由 IP 路由转发。</p>
+<h2 id="A17-2-概述"><a href="#A17-2-概述" class="headerlink" title="A17.2　概述"></a>A17.2　概述</h2><h3 id="A17-2-1-InfiniBand-架构"><a href="#A17-2-1-InfiniBand-架构" class="headerlink" title="A17.2.1　InfiniBand 架构"></a>A17.2.1　InfiniBand 架构</h3><p>InfiniBand 架构基于 RDMA 访问方法和消息传递语义提供多种 I&#x2F;O 服务，包括可靠与不可靠、面向连接与无连接的传输服务，以及原子操作、多播等。</p>
+<p>InfiniBand 定义了覆盖 OSI 参考模型前四层的分层架构，包括物理层、链路层、网络层和传输层，并提供配套的管理框架。IB 规范还定义了软件接口及其操作原语（verbs），以便软件使用 InfiniBand 架构提供的服务。</p>
+<h3 id="A17-2-2-融合以太网上的-RDMA（RoCE）"><a href="#A17-2-2-融合以太网上的-RDMA（RoCE）" class="headerlink" title="A17.2.2　融合以太网上的 RDMA（RoCE）"></a>A17.2.2　融合以太网上的 RDMA（RoCE）</h3><p>RoCE 是 IBTA 制定的标准，用于在以太网上提供 InfiniBand 传输服务〔注 4〕。它保留 IB 的 verbs 语义、传输协议和网络协议，以以太网的链路层和物理层替换 IB 的相应层。RoCE 使用以太网的网络管理基础设施。</p>
+<p><strong>图 1　InfiniBand 与 RoCE 协议栈</strong></p>
+<table>
+<thead>
+<tr>
+<th>自上而下</th>
+<th>InfiniBand</th>
+<th>RoCE</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>软件</td>
+<td>RDMA 应用或上层协议（ULP）→ RDMA API（verbs）→ RDMA 软件栈</td>
+<td>同左</td>
+</tr>
+<tr>
+<td>传输层、网络层（通常由硬件实现）</td>
+<td>IB 传输协议、IB 网络层</td>
+<td>IB 传输协议、IB 网络层</td>
+</tr>
+<tr>
+<td>链路层（通常由硬件实现）</td>
+<td>InfiniBand 链路层</td>
+<td>以太网链路层</td>
+</tr>
+<tr>
+<td>管理</td>
+<td>InfiniBand 管理</td>
+<td>以太网管理</td>
+</tr>
+</tbody></table>
+<h3 id="A17-2-3-为什么需要可经-IP-路由的-RDMA"><a href="#A17-2-3-为什么需要可经-IP-路由的-RDMA" class="headerlink" title="A17.2.3　为什么需要可经 IP 路由的 RDMA"></a>A17.2.3　为什么需要可经 IP 路由的 RDMA</h3><p>RoCE 报文是普通以太网帧〔注 5〕。帧中使用 IEEE 分配的 EtherType 值〔注 6〕，表明下一个头部是 RoCE GRH。</p>
+<p><strong>图 2　RoCE 报文格式</strong></p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">以太网二层头（EtherType） | IB GRH | IB BTH 及扩展头（四层） | IB 有效载荷 | ICRC | FCS</span><br></pre></td></tr></table></figure>
+
+<p>RoCE 流量没有 IP 头，普通 IP 路由器无法将它转发到以太网二层子网之外。因此，这种 RoCE 在一个以太网二层域内提供 RDMA 通信。</p>
+<h3 id="A17-2-4-RoCEv2（可经-IP-路由的-RoCE）"><a href="#A17-2-4-RoCEv2（可经-IP-路由的-RoCE）" class="headerlink" title="A17.2.4　RoCEv2（可经 IP 路由的 RoCE）"></a>A17.2.4　RoCEv2（可经 IP 路由的 RoCE）</h3><p>RoCEv2 通过修改报文格式扩展 RoCE 协议。它以 IP 头和 UDP 头替代 GRH。IP 头使报文可以通过三层 IP 路由器；UDP 为 IP 上的 RDMA 传输报文提供无状态封装。</p>
+<p><strong>图 3　RoCEv2 与 RoCE 帧格式的差异</strong></p>
+<table>
+<thead>
+<tr>
+<th>格式</th>
+<th>从以太网头到 IB 传输头的识别过程</th>
+<th>后续字段</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RoCE</td>
+<td>EtherType 指示 RoCE，随后为 IB GRH，再接 IB BTH 及扩展头</td>
+<td>IB 有效载荷、ICRC、FCS</td>
+</tr>
+<tr>
+<td>RoCEv2</td>
+<td>EtherType 指示 IP，IP 协议号指示 UDP，UDP 目的端口指示后接 IB BTH</td>
+<td>BTH 及扩展头之后为 IB 有效载荷、ICRC、FCS</td>
+</tr>
+</tbody></table>
+<p>RoCEv2 使用一个众所周知的 UDP 目的端口值，以无状态方式明确识别这类报文。与其他采用 UDP 封装的协议一样，RoCEv2 还把 UDP 源端口用作不透明的流标识。网络可以利用该字段优化转发（见 A17.9.4）。</p>
+<p>上述修改只影响线上报文的格式。在 RDMA 语义下，报文的生成与处理都发生在 API 以下，因此应用可以透明地使用不同形式的 RDMA 服务，包括 RoCEv2〔注 7〕。</p>
+<p><strong>图 4　RoCEv2 协议栈</strong></p>
+<table>
+<thead>
+<tr>
+<th>层次</th>
+<th>InfiniBand</th>
+<th>RoCE</th>
+<th>RoCEv2</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>软件</td>
+<td>RDMA 应用或 ULP → verbs API → RDMA 软件栈</td>
+<td>同左</td>
+<td>同左</td>
+</tr>
+<tr>
+<td>传输协议（通常由硬件实现）</td>
+<td>IB 传输协议</td>
+<td>IB 传输协议</td>
+<td>IB 传输协议</td>
+</tr>
+<tr>
+<td>传输协议以下，自上而下（通常由硬件实现）</td>
+<td>IB 网络层 → IB 链路层</td>
+<td>IB 网络层 → 以太网链路层</td>
+<td>UDP → IP → 以太网链路层</td>
+</tr>
+<tr>
+<td>管理</td>
+<td>InfiniBand 管理</td>
+<td>以太网管理</td>
+<td>以太网&#x2F;IP 管理</td>
+</tr>
+</tbody></table>
+<h2 id="A17-3-RoCEv2-报文格式"><a href="#A17-3-RoCEv2-报文格式" class="headerlink" title="A17.3　RoCEv2 报文格式"></a>A17.3　RoCEv2 报文格式</h2><p><strong>图 5　RoCEv2 报文格式</strong></p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">以太网二层头 | IP 头 | UDP 头 | IB BTH 及扩展头（四层） | IB 有效载荷 | ICRC | FCS</span><br><span class="line">   EtherType → IP</span><br><span class="line">               IP 协议号 → UDP</span><br><span class="line">                        UDP 目的端口 → IB BTH</span><br></pre></td></tr></table></figure>
+
+<h3 id="译者补充-先区分-RC、UC-与-UD"><a href="#译者补充-先区分-RC、UC-与-UD" class="headerlink" title="译者补充　先区分 RC、UC 与 UD"></a>译者补充　先区分 RC、UC 与 UD</h3><p>RoCEv2 可以承载不同的 IB 传输服务。QP 在创建时选择服务类型，设备据此决定允许提交哪些操作、如何处理丢包和响应。本节介绍常见的 RC、UC、UD，表中的操作范围以主规范 Release 1.3 为依据。</p>
+<table>
+<thead>
+<tr>
+<th>服务</th>
+<th>对端关系</th>
+<th>支持的主要操作</th>
+<th>交付与恢复行为</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RC，Reliable Connection（可靠连接）</td>
+<td>一个 QP 与对端的一个 QP 建立传输关联</td>
+<td>SEND、WRITE、READ，以及设备支持的原子操作</td>
+<td>通过序号检查、确认及重试实现可靠、有序传输；超时、重试耗尽或访问错误等情况会报告失败</td>
+</tr>
+<tr>
+<td>UC，Unreliable Connection（不可靠连接）</td>
+<td>一个 QP 与对端的一个 QP 建立传输关联</td>
+<td>SEND、WRITE</td>
+<td>具备分段与接收顺序检查，但不提供 RC 的确认重传恢复；丢包或乱序可能导致消息被丢弃</td>
+</tr>
+<tr>
+<td>UD，Unreliable Datagram（不可靠数据报）</td>
+<td>每条发送请求可以指定不同对端，支持多播</td>
+<td>SEND</td>
+<td>一条消息由一个包承载，大小受路径 MTU 限制；不保证可靠交付与到达顺序</td>
+</tr>
+</tbody></table>
+<p>三种服务都可使用相应的 SEND with Immediate；RC 和 UC 还支持 WRITE with Immediate。READ 和原子操作的请求、响应机制，以及本文的 ACK&#x2F;NAK、重传时序示例，按 RC 展开。具体设备可用的能力还需要查询其支持情况。</p>
+<p>本补充依据主规范第 3 章的传输服务介绍、第 9 章的操作与报文规则，其中 RC 见 §9.7，UC 与 UD 分别见 §9.8.2、§9.8.3。<a target="_blank" rel="noopener" href="https://github.com/singgel/AI_LINE/blob/master/IB%20Specification%20Vol%201-Release-1.3-2015-03-03.pdf">主规范英文副本</a></p>
+<h3 id="译者补充-BTH-怎样描述一条传输报文"><a href="#译者补充-BTH-怎样描述一条传输报文" class="headerlink" title="译者补充　BTH 怎样描述一条传输报文"></a>译者补充　BTH 怎样描述一条传输报文</h3><p>BTH（Base Transport Header，基本传输头）共 <strong>12 字节</strong>。发送端已经准备好通信资源后，目的 IP 把包送往目标主机，BTH 中的目的 QP 号再将它交给对应的队列对。QP（Queue Pair）是 RDMA 的通信端点。BTH 的关键字段如下。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>长度</th>
+<th>在报文处理中的作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Opcode</td>
+<td>8 位</td>
+<td>编码传输服务和操作类型，例如 RC RDMA WRITE First，并决定后续扩展头的布局</td>
+</tr>
+<tr>
+<td>Destination QP</td>
+<td>24 位</td>
+<td>指定接收该报文的目标 QP</td>
+</tr>
+<tr>
+<td>PSN</td>
+<td>24 位</td>
+<td>包序号，用于标识传输序列中的位置，RC 利用它进行顺序检查和可靠传输</td>
+</tr>
+<tr>
+<td>P_Key</td>
+<td>16 位</td>
+<td>分区键，接收端按相应规则校验</td>
+</tr>
+<tr>
+<td>Pad Count</td>
+<td>2 位</td>
+<td>指示有效载荷之后的 0～3 个填充字节，使有效载荷部分按 4 字节对齐</td>
+</tr>
+<tr>
+<td>AckReq</td>
+<td>1 位</td>
+<td>请求响应端安排发送确认，确认行为还要结合传输服务规则解释</td>
+</tr>
+</tbody></table>
+<p>BTH 还包含 Solicited Event（SE）、Migration Request（M）、传输头版本、保留位等字段。A17.4.8 已规定 RoCEv2 忽略原 IB 拥塞控制使用的 F&#x2F;B 位。表中的 PSN 计数在 24 位范围内回绕，其生成与检查按不同传输服务的规则执行。</p>
+<p>以 RC 为例，Opcode 能将一条多包 WRITE 区分为 First、Middle 和 Last。接收端将 Opcode 与 QP 的当前状态、预期 PSN 一起检查，再按需要解析 RETH 或其他扩展头。本补充依据主规范 §5.2.3（原文页码 164）与 §9.2，字段语义见 §9.2.1～9.2.14。<a target="_blank" rel="noopener" href="https://github.com/singgel/AI_LINE/blob/master/IB%20Specification%20Vol%201-Release-1.3-2015-03-03.pdf">主规范英文副本</a></p>
+<h3 id="译者补充-图-5-中的-RETH"><a href="#译者补充-图-5-中的-RETH" class="headerlink" title="译者补充　图 5 中的 RETH"></a>译者补充　图 5 中的 RETH</h3><p>图 5 将 BTH 和后续扩展头合并画作“IB BTH 及扩展头”。BTH（Base Transport Header，基本传输头）携带操作码、目的 QP 号、包序号 PSN 等信息。设备根据操作码确定后续报头的布局。执行远程读写时，其中一种扩展头就是 <strong>RETH（RDMA Extended Transport Header，RDMA 扩展传输头）</strong>。</p>
+<p>RETH 沿用 InfiniBand 主规范的定义。附录 A17 的 CA17-25 要求 RoCEv2 采用基础规范第 9 章的传输规则。本补充依据 IBTA《InfiniBand Architecture Specification, Volume 1, Release 1.3》（2015 年 3 月 3 日）§5.2.6（原文页码 167，表 9）和 §9.3.3（原文页码 252，图 69）整理。<a target="_blank" rel="noopener" href="https://github.com/singgel/AI_LINE/blob/master/IB%20Specification%20Vol%201-Release-1.3-2015-03-03.pdf">主规范英文副本</a></p>
+<p>RETH 共 <strong>16 字节</strong>，依次包含以下三个字段。</p>
+<table>
+<thead>
+<tr>
+<th>相对 RETH 起点的字节偏移</th>
+<th>字段</th>
+<th>长度</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0～7</td>
+<td>Virtual Address（VA）</td>
+<td>64 位</td>
+<td>本次远程访问的起始虚拟地址</td>
+</tr>
+<tr>
+<td>8～11</td>
+<td>Remote Key（R_Key）</td>
+<td>32 位</td>
+<td>接收端用于识别并校验目标内存访问的远端访问键</td>
+</tr>
+<tr>
+<td>12～15</td>
+<td>DMA Length（DMALen）</td>
+<td>32 位</td>
+<td>本次远程 DMA 操作的总字节数</td>
+</tr>
+</tbody></table>
+<p>以可靠连接（RC）上的普通 RDMA WRITE 为例，假设 A 将本地数据写入 B 已授权的内存，BTH 说明这是什么操作、由哪个目标 QP 处理，RETH 则给出 B 的起始地址、访问键和整次写入长度。单包 WRITE 的位置关系如下，示意图省略可选 VLAN 标签与填充。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">Ethernet | IP | UDP | BTH | RETH | 写入数据 | ICRC | FCS</span><br><span class="line">                          ├─ 远端虚拟地址</span><br><span class="line">                          ├─ R_Key</span><br><span class="line">                          └─ DMA Length</span><br></pre></td></tr></table></figure>
+
+<p>RETH 是否出现，取决于 BTH 中的操作码。下表以 RC 普通读写为例。</p>
+<table>
+<thead>
+<tr>
+<th>报文</th>
+<th>是否包含 RETH</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RDMA WRITE Only</td>
+<td>是</td>
+<td>一个包完成写入，给出整个操作的地址、访问键和长度</td>
+</tr>
+<tr>
+<td>RDMA WRITE First</td>
+<td>是</td>
+<td>多包写入的首包，给出整个操作的参数</td>
+</tr>
+<tr>
+<td>RDMA WRITE Middle &#x2F; Last</td>
+<td>否</td>
+<td>接收端根据已经建立的操作上下文、序号和接收进度继续放置数据</td>
+</tr>
+<tr>
+<td>RDMA READ Request</td>
+<td>是</td>
+<td>指定要读取的远端地址、访问键和总长度</td>
+</tr>
+</tbody></table>
+<p>例如，假设一次 4 KiB WRITE 按 1 KiB 的 RDMA 路径 MTU 分成四包，只有 First 包携带 RETH，其中 DMALen 为 4096。接下来的两包 Middle 和一包 Last 继续传输剩余数据，每包的数据长度由各包的报文长度与相应头部确定。READ Request 则用 RETH 请求指定范围，数据由远端通过 READ Response 返回。</p>
+<h3 id="译者补充-AETH、ACK-与-NAK-怎样反馈结果"><a href="#译者补充-AETH、ACK-与-NAK-怎样反馈结果" class="headerlink" title="译者补充　AETH、ACK 与 NAK 怎样反馈结果"></a>译者补充　AETH、ACK 与 NAK 怎样反馈结果</h3><p>在可靠连接 RC 上，接收端还需要通过传输响应反馈接收结果。普通确认报文可以简化为下列顺序。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Ethernet | IP | UDP | BTH | AETH | ICRC | FCS</span><br></pre></td></tr></table></figure>
+
+<p><strong>AETH</strong>（ACK Extended Transport Header，确认扩展传输头）共 <strong>4 字节</strong>，其中的 Syndrome 指示确认或否定确认类型，MSN 提供消息完成进度。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>长度</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Syndrome</td>
+<td>8 位</td>
+<td>bit 7 为保留位，发送时置 0；bits 6～5 区分 ACK、RNR NAK 及其他 NAK；低 5 位依类型编码确认中的信用信息、RNR 等待时间或错误原因</td>
+</tr>
+<tr>
+<td>MSN</td>
+<td>24 位</td>
+<td>Message Sequence Number，响应端最后完成的消息的序号，用来辅助请求端处理完成进度</td>
+</tr>
+</tbody></table>
+<p><strong>ACK</strong> 表示按相应传输规则确认成功处理的进度。BTH 的 PSN 与 AETH 一起解释确认范围。<strong>NAK</strong> 反馈需要处理的异常情况，例如 PSN 序列错误或远端访问错误。<strong>RNR NAK</strong> 表示接收端尚未准备好所需的接收资源，例如 SEND 到达时缺少接收请求。发送端根据反馈类型、超时和配置的重试次数决定后续动作。</p>
+<p>AETH 还出现在 READ Response 的 First、Last 和 Only 报文中。中间响应包的头部布局由相应 Opcode 决定。MSN 反映消息层面的进度，PSN 则标识报文在传输序列中的位置。</p>
+<p>本补充依据主规范 §5.2.9、§9.3.5（原文页码 254～255）以及 §9.7.5～9.7.7；AETH 的响应类型编码见 §9.7.5.2。<a target="_blank" rel="noopener" href="https://github.com/singgel/AI_LINE/blob/master/IB%20Specification%20Vol%201-Release-1.3-2015-03-03.pdf">主规范英文副本</a></p>
+<h3 id="译者补充-不同操作怎样组合传输头"><a href="#译者补充-不同操作怎样组合传输头" class="headerlink" title="译者补充　不同操作怎样组合传输头"></a>译者补充　不同操作怎样组合传输头</h3><p>识别 BTH 的 Opcode 后，才能确定紧随其后的扩展头以及数据的位置。下面用 A 表示请求端、B 表示对端，以 RC 的基本操作为主列出布局，另列 UD SEND。所有报文均具有相应的 Ethernet&#x2F;IP&#x2F;UDP 外层和 ICRC&#x2F;FCS；表中只展开 BTH 之后的部分，并省略填充。</p>
+<table>
+<thead>
+<tr>
+<th>操作与方向</th>
+<th>BTH 之后的内容</th>
+<th>对应的内存与处理方式</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RC SEND，A → B</td>
+<td>普通 SEND 的各分段直接携带消息数据</td>
+<td>B 提前投递接收请求，提供消息的接收缓冲区</td>
+</tr>
+<tr>
+<td>RC WRITE，A → B</td>
+<td>First 或 Only 为 RETH + 数据；Middle、普通 Last 为数据</td>
+<td>RETH 给出 B 的远端地址、R_Key 和总长度；设备按上下文放置后续分段</td>
+</tr>
+<tr>
+<td>RC READ Request，A → B</td>
+<td>RETH</td>
+<td>请求读取 B 的指定地址范围，RETH 给出地址、R_Key 和长度</td>
+</tr>
+<tr>
+<td>RC READ Response，B → A</td>
+<td>First、Last、Only 为 AETH + 数据；Middle 为数据</td>
+<td>A 根据自己发起的 READ 及本地请求上下文，接收读回数据</td>
+</tr>
+<tr>
+<td>RC ACK&#x2F;NAK，B → A</td>
+<td>AETH</td>
+<td>反馈传输进度或相应异常</td>
+</tr>
+<tr>
+<td>RC Atomic Request，A → B</td>
+<td>AtomicETH</td>
+<td>指定 B 的目标地址、R_Key 和原子操作参数</td>
+</tr>
+<tr>
+<td>RC Atomic Acknowledge，B → A</td>
+<td>AETH + AtomicAckETH</td>
+<td>返回原子操作前的远端值，并携带相应确认信息</td>
+</tr>
+<tr>
+<td>UD SEND，A → B</td>
+<td>DETH + 消息数据</td>
+<td>DETH 给出 Q_Key 和源 QP 号，接收端使用已投递的接收缓冲区</td>
+</tr>
+</tbody></table>
+<p><strong>DETH</strong>（Datagram Extended Transport Header）长 <strong>8 字节</strong>，包含 32 位 Q_Key、8 位保留字段和 24 位源 QP 号。目的 QP 已在 BTH 中指定，源 QP 号用于识别数据报的发送端。它支持数据报服务的接收处理。</p>
+<p><strong>AtomicETH</strong> 长 <strong>28 字节</strong>，依次包含 64 位远端虚拟地址、32 位 R_Key、64 位 Swap&#x2F;Add 操作数和 64 位 Compare 操作数。在 Compare and Swap 中，用 Compare 比较，满足条件时写入 Swap 值；在 Fetch and Add 中，用 Add 值执行加法。<strong>AtomicAckETH</strong> 长 <strong>8 字节</strong>，返回操作前的 64 位远端数据。此处描述基础的 64 位原子操作。</p>
+<p>例如，A 发起 READ 后，RETH 随请求从 A 到 B，数据则随响应从 B 回 A。A 的本地目的缓冲区由发起请求时的本地资源描述确定。一次 READ 与一次 WRITE 因而具有不同的请求和数据方向。</p>
+<p>上述报头定义见主规范 §5.2.5（DETH）、§5.2.6（RETH）、§5.2.7（AtomicETH）、§5.2.9（AETH）、§5.2.10（AtomicAckETH）及第 9 章对应操作的布局规则。<a target="_blank" rel="noopener" href="https://github.com/singgel/AI_LINE/blob/master/IB%20Specification%20Vol%201-Release-1.3-2015-03-03.pdf">主规范英文副本</a></p>
+<h3 id="译者补充-Immediate-Data-怎样提供接收侧通知"><a href="#译者补充-Immediate-Data-怎样提供接收侧通知" class="headerlink" title="译者补充　Immediate Data 怎样提供接收侧通知"></a>译者补充　Immediate Data 怎样提供接收侧通知</h3><p><strong>Immediate Data</strong> 是一项随 SEND 或 WRITE 携带的 <strong>32 位立即数</strong>，在线上作为 4 字节的 ImmDt 扩展头出现。接收端把这个值交给应用的接收完成结果，应用可将它解释为序号、槽位编号等由双方约定的信息。普通 SEND&#x2F;WRITE 数据缓冲区保存业务有效载荷，立即数通过完成结果传递。</p>
+<p>以 RC 的单包 WRITE with Immediate 为例，布局如下，省略填充。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">Ethernet | IP | UDP | BTH | RETH | ImmDt | 写入数据 | ICRC | FCS</span><br><span class="line">                                 4 字节</span><br></pre></td></tr></table></figure>
+
+<p>Opcode 表明这是带立即数的 WRITE。多包写入时，First 携带 RETH，最后一个包使用 WRITE Last with Immediate 操作码并携带 ImmDt。单包操作则使用 WRITE Only with Immediate。SEND with Immediate 同样在 Last 或 Only 包中携带该值，普通 RC SEND 的布局增加 ImmDt 后再接消息数据。</p>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>业务数据写到哪里</th>
+<th>接收请求的作用</th>
+<th>接收侧完成</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>普通 RC WRITE</td>
+<td>RETH 指定的已授权远端内存</td>
+<td>无须为每次 WRITE 匹配一个接收请求</td>
+<td>普通 WRITE 本身不生成对应的接收完成</td>
+</tr>
+<tr>
+<td>RC WRITE with Immediate</td>
+<td>RETH 指定的已授权远端内存</td>
+<td>必须有可用的接收请求，为此次通知提供接收资源</td>
+<td>完成结果携带立即数</td>
+</tr>
+<tr>
+<td>RC SEND with Immediate</td>
+<td>接收请求提供的接收缓冲区</td>
+<td>提供消息数据的接收位置</td>
+<td>完成结果同时提供接收信息与立即数</td>
+</tr>
+</tbody></table>
+<p>因此，WRITE with Immediate 的有效载荷仍按 RETH 写入目标内存，接收请求为完成通知提供资源。若使用共享接收队列，资源来自关联的共享接收队列。RC 接收端缺少所需接收资源时，可以回复 RNR NAK，发送端按配置等待并重试。</p>
+<p>例如，B 预先注册一段内存并准备接收请求。A 将 4 KiB 数据写入 B 的第 7 个槽位，并附带立即数 7。B 收到成功的接收完成后，从立即数取得槽位号，再按双方约定消费该槽位的数据。B 还需及时补充或复用接收请求，保证后续通知有资源可用。</p>
+<p>RETH 的 DMALen 统计本次远程 DMA 的业务数据长度，4 字节 ImmDt 计入线上 UDP&#x2F;IP 报文长度。CQE 是设备向软件报告完成的本地队列项，线上报文携带的是 ImmDt，设备收到并处理后再生成相应的本地完成结果。</p>
+<p>本补充依据主规范 §5.2.11（Immediate Data Extended Transport Header）、§9.7 的 RC 接收与 RNR 规则，以及第 11 章中投递接收请求和获取完成结果的语义。<a target="_blank" rel="noopener" href="https://github.com/singgel/AI_LINE/blob/master/IB%20Specification%20Vol%201-Release-1.3-2015-03-03.pdf">主规范英文副本</a></p>
+<h3 id="A17-3-1-EtherType-与-IP-头字段"><a href="#A17-3-1-EtherType-与-IP-头字段" class="headerlink" title="A17.3.1　EtherType 与 IP 头字段"></a>A17.3.1　EtherType 与 IP 头字段</h3><p>RoCEv2 支持 IPv4 和 IPv6。两者的 EtherType 和相关 IP 字段分别见 A17.3.1.1 和 A17.3.1.2。</p>
+<p><strong>CA17-1</strong>　RoCEv2 端口必须同时支持 IPv4 和 IPv6 两种 RoCEv2 报文格式。</p>
+<p><strong>CA17-2</strong>　RoCEv2 报文必须符合图 5 的格式，各字段必须按相应 IP 版本的规定设置。</p>
+<h4 id="A17-3-1-1-使用-IPv4-的-RoCEv2"><a href="#A17-3-1-1-使用-IPv4-的-RoCEv2" class="headerlink" title="A17.3.1.1　使用 IPv4 的 RoCEv2"></a>A17.3.1.1　使用 IPv4 的 RoCEv2</h4><p>IEEE 为 IPv4 分配的 EtherType 是 <code>0x0800</code>。IPv4 头及其字段格式由 IETF 的 RFC 791、RFC 2474 和 RFC 3168 规定。RoCEv2 对相关字段作如下规定。</p>
+<table>
+<thead>
+<tr>
+<th>原文小节</th>
+<th>字段与条款</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A17.3.1.1.1　首部长度（IHL）</td>
+<td><strong>CA17-3</strong>　IHL 必须设为 5。</td>
+</tr>
+<tr>
+<td>A17.3.1.1.2　区分服务代码点（DSCP）</td>
+<td><strong>CA17-4</strong>　DSCP 必须取与该报文关联的 RDMA 地址向量（AV）中 Traffic Class 分量的相应值。</td>
+</tr>
+<tr>
+<td>A17.3.1.1.3　显式拥塞通知（ECN）</td>
+<td>RoCEv2 使用 RFC 3168 定义的 IPv4 ECN 字段传递拥塞信号（见 A17.9.3）。支持 RoCEv2 拥塞管理的主机通道适配器（HCA）可以设置 <code>01</code> 或 <code>10</code>，表示网络可以给该包加拥塞标记。<strong>CA17-5</strong>　不支持这项管理能力的 HCA 必须设置 <code>00</code>。</td>
+</tr>
+<tr>
+<td>A17.3.1.1.4　总长度</td>
+<td><strong>CA17-6</strong>　Total Length 必须为整个 IPv4 报文的字节数，从 IPv4 头起，至 ICRC 结束，包含两者。</td>
+</tr>
+<tr>
+<td>A17.3.1.1.5　标志位</td>
+<td><strong>CA17-7</strong>　Flags 必须设为二进制 <code>010</code>，即置位“禁止分片”。</td>
+</tr>
+<tr>
+<td>A17.3.1.1.6　分片偏移</td>
+<td><strong>CA17-8</strong>　Fragment Offset 必须设为 0。</td>
+</tr>
+<tr>
+<td>A17.3.1.1.7　生存时间</td>
+<td><strong>CA17-9</strong>　TTL 必须取关联地址向量中的 Hop Limit 值。</td>
+</tr>
+<tr>
+<td>A17.3.1.1.8　协议</td>
+<td><strong>CA17-10</strong>　Protocol 必须设为 <code>0x11</code>（UDP）。</td>
+</tr>
+<tr>
+<td>A17.3.1.1.9　源和目的 IP 地址</td>
+<td><strong>CA17-11</strong>　源地址必须取关联地址向量中由端口和 SGID 索引引用的端口 GID 表项内编码的 IPv4 地址。<strong>CA17-12</strong>　目的地址必须取该地址向量的 DGID 分量内编码的 IPv4 地址。</td>
+</tr>
+</tbody></table>
+<h4 id="译者补充-一次-WRITE-的分段、长度与确认"><a href="#译者补充-一次-WRITE-的分段、长度与确认" class="headerlink" title="译者补充　一次 WRITE 的分段、长度与确认"></a>译者补充　一次 WRITE 的分段、长度与确认</h4><p>发送端可以把一条较大的 RDMA 消息先分成多个传输报文，再分别加上 IP&#x2F;UDP 头。配置报文长度时，需要同时考虑下列三层范围。</p>
+<table>
+<thead>
+<tr>
+<th>名称</th>
+<th>覆盖范围</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RDMA 路径 MTU</td>
+<td>限制单个传输报文携带的 IB 有效载荷大小，RDMA 消息按该值分段</td>
+</tr>
+<tr>
+<td>IP MTU</td>
+<td>限制链路上可承载的整个 IP 报文大小，包括 IP、UDP、RDMA 头、数据、填充与 ICRC</td>
+</tr>
+<tr>
+<td>以太网帧长度</td>
+<td>在整个 IP 报文外，还包含以太网头、可选 VLAN 标签和 FCS</td>
+</tr>
+</tbody></table>
+<h5 id="用-4-KiB-WRITE-计算一遍"><a href="#用-4-KiB-WRITE-计算一遍" class="headerlink" title="用 4 KiB WRITE 计算一遍"></a>用 4 KiB WRITE 计算一遍</h5><p>假定使用 RC、IPv4，IPv4 头长 20 字节，RDMA 路径 MTU 为 1024 字节，路径的 IP MTU 为 1500 字节。A 向 B 的地址 V 写 4096 字节，起始 PSN 为 100。这里四段数据都能按 4 字节对齐，填充长度为 0。</p>
+<table>
+<thead>
+<tr>
+<th>请求包</th>
+<th>PSN</th>
+<th>数据长度</th>
+<th>在 B 侧的写入起点</th>
+<th>RETH</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>WRITE First</td>
+<td>100</td>
+<td>1024</td>
+<td>V</td>
+<td>VA &#x3D; V、R_Key、DMALen &#x3D; 4096</td>
+</tr>
+<tr>
+<td>WRITE Middle</td>
+<td>101</td>
+<td>1024</td>
+<td>V + 1024</td>
+<td>无</td>
+</tr>
+<tr>
+<td>WRITE Middle</td>
+<td>102</td>
+<td>1024</td>
+<td>V + 2048</td>
+<td>无</td>
+</tr>
+<tr>
+<td>WRITE Last</td>
+<td>103</td>
+<td>1024</td>
+<td>V + 3072</td>
+<td>无</td>
+</tr>
+</tbody></table>
+<p>首包的 IPv4 Total Length 按下面的字节数相加。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">20（IPv4）+ 8（UDP）+ 12（BTH）+ 16（RETH）+ 1024（数据）+ 4（ICRC）</span><br><span class="line">= 1084 字节</span><br></pre></td></tr></table></figure>
+
+<p>后续三包没有 RETH，IPv4 Total Length 各为 1068 字节。首包的 UDP Length 为 1064 字节，后续各为 1048 字节。采用 14 字节以太网头、无 VLAN 标签并包含 4 字节 FCS 时，对应帧长为首包 1102 字节、后续各 1086 字节。上述长度都可直接在链路上传输，IPv4 头按 CA17-7 设置 DF。</p>
+<p>一般情况下，还需要根据具体 Opcode 计入实际扩展头和 0～3 字节填充。IP MTU 必须容纳这些开销。发送端为每个分段分别生成 RoCEv2 报文。</p>
+<h5 id="正常完成与丢包恢复"><a href="#正常完成与丢包恢复" class="headerlink" title="正常完成与丢包恢复"></a>正常完成与丢包恢复</h5><p>假定 A 在 Last 上请求确认，下面展示一种正常交互，省略实现可能提前发出的中间确认。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">A 的 QP                                      B 的 QP</span><br><span class="line">   |--- WRITE First   PSN 100 ------------------&gt;|</span><br><span class="line">   |--- WRITE Middle  PSN 101 ------------------&gt;|</span><br><span class="line">   |--- WRITE Middle  PSN 102 ------------------&gt;|</span><br><span class="line">   |--- WRITE Last    PSN 103，AckReq = 1 ------&gt;|</span><br><span class="line">   |&lt;-- ACK           PSN 103，携带 AETH --------|</span><br></pre></td></tr></table></figure>
+
+<p>若 PSN 101 在网络中丢失，B 等待 101 时却收到 102，就能检测到序列缺口。经典 RC 恢复过程可用序列错误 NAK 告知 A 期望的 PSN。A 从缺失位置重传，并按 RC 的重复包处理规则推进操作。没有收到预期响应时，发送端还会按超时和重试配置处理。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">A 的 QP                                      B 的 QP</span><br><span class="line">   |--- WRITE First   PSN 100 ------------------&gt;|</span><br><span class="line">   |--- WRITE Middle  PSN 101 ---- 丢失          |</span><br><span class="line">   |--- WRITE Middle  PSN 102 ------------------&gt;|</span><br><span class="line">   |&lt;-- 序列错误 NAK，期望 PSN 101 ---------------|</span><br><span class="line">   |--- 从 PSN 101 开始重传 ---------------------&gt;|</span><br></pre></td></tr></table></figure>
+
+<p>发送端按完成策略取得这次 WRITE 的成功完成结果后，才能据此复用相应发送资源。普通 WRITE 在 B 侧的业务通知与同步还需由应用约定。接收端消费数据、完成计算等业务进度，另由应用协议反馈。</p>
+<p>本例依据主规范 §9.7 的 RC 传输规则，其中请求包生成见 §9.7.3，接收检查、响应生成与处理见 §9.7.4～9.7.6，路径报文有效载荷 MTU 参数见 §12.7.28。长度计算使用 A17.3.1～A17.3.3 的 RoCEv2 封装规则。<a target="_blank" rel="noopener" href="https://github.com/singgel/AI_LINE/blob/master/IB%20Specification%20Vol%201-Release-1.3-2015-03-03.pdf">主规范英文副本</a></p>
+<h4 id="译者补充-Traffic-Class、DSCP、ECN-和-SL"><a href="#译者补充-Traffic-Class、DSCP、ECN-和-SL" class="headerlink" title="译者补充　Traffic Class、DSCP、ECN 和 SL"></a>译者补充　Traffic Class、DSCP、ECN 和 SL</h4><p>AV（地址向量）描述发送到对端所用的地址和路径参数，其中的 Traffic Class 为报文设置流量类别。在 IP 头的相应 8 位字段中，高 6 位是 DSCP，低 2 位是 ECN。IPv4 使用原 ToS 字节中的相应位置，IPv6 使用 Traffic Class 字节。<a target="_blank" rel="noopener" href="https://www.rfc-editor.org/rfc/rfc3168.html#section-5">RFC 3168 §5</a></p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">比特编号    7 6 5 4 3 2 | 1 0</span><br><span class="line">用途           DSCP    | ECN</span><br><span class="line">示例         0 1 1 0 0 0 | 1 0</span><br><span class="line">              十进制 24 | ECT(0)</span><br></pre></td></tr></table></figure>
+
+<p>以图中的字节为例，完整值为二进制 <code>01100010</code>，即十进制 98，其中 DSCP 为 24，ECN 为 <code>10</code>。CA17-4 说明 DSCP 的配置来源，ECN 按 CA17-5 等拥塞管理条款设置。</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>作用</th>
+<th>在网络中的使用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DSCP，6 位</td>
+<td>标识业务类别</td>
+<td>交换机或路由器可据此分类、选择队列和调度策略，具体含义由网络配置决定</td>
+</tr>
+<tr>
+<td>ECN，2 位</td>
+<td>传递拥塞状态</td>
+<td><code>00</code> 表示未使用 ECN，<code>01</code> 和 <code>10</code> 表示可标记拥塞，<code>11</code> 表示发生拥塞（CE）</td>
+</tr>
+<tr>
+<td>SL，AV 中的服务等级</td>
+<td>为链路优先级提供配置</td>
+<td>本版 A17.4.2 将 SL 0～7 直接映射为以太网优先级 0～7</td>
+</tr>
+</tbody></table>
+<p>例如，一条业务可以按配置使用 DSCP 24，在出口被映射到启用了 PFC 的优先级 3。链路上的 PFC 暂停该优先级的发送，ECN&#x2F;CNP 则把拥塞反馈到源端的相应 QP。路由器重建出口以太网帧时，需要按照各段网络配置执行分类和优先级映射。数字 24 和 3 是此处的示例配置。</p>
+<p>SL 到优先级的规定见 A17.4.2，跨子网映射见 A17.9.1，QoS 与 ECN&#x2F;CNP 见 A17.9.2～A17.9.3。</p>
+<h4 id="A17-3-1-2-使用-IPv6-的-RoCEv2"><a href="#A17-3-1-2-使用-IPv6-的-RoCEv2" class="headerlink" title="A17.3.1.2　使用 IPv6 的 RoCEv2"></a>A17.3.1.2　使用 IPv6 的 RoCEv2</h4><p>IEEE 为 IPv6 分配的 EtherType 是 <code>0x86DD</code>。IPv6 头及其字段格式由 IETF 的 RFC 2460、RFC 2474 和 RFC 3168 规定。RoCEv2 对相关字段作如下规定。</p>
+<table>
+<thead>
+<tr>
+<th>原文小节</th>
+<th>字段与条款</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A17.3.1.2.1　DSCP</td>
+<td><strong>CA17-13</strong>　DSCP 必须取关联地址向量中 Traffic Class 分量的相应值。</td>
+</tr>
+<tr>
+<td>A17.3.1.2.2　ECN</td>
+<td>使用 RFC 3168 定义的 ECN 机制，见 A17.9.3。支持 RoCEv2 拥塞管理的 HCA 可以设置 <code>01</code> 或 <code>10</code>，以允许网络标记拥塞。<strong>CA17-14</strong>　不支持该能力的 HCA 必须设置 <code>00</code>。</td>
+</tr>
+<tr>
+<td>A17.3.1.2.3　有效载荷长度</td>
+<td><strong>CA17-15</strong>　Payload Length 必须等于 IPv6 有效载荷的长度，从 IPv6 头之后的第一个字节（原文括注“即 BTH”）起，至 4 字节 ICRC 结束，包含 ICRC。〔译注：此处括注与原图 5 的顺序不一致。按图 5，IPv6 头后首先是 UDP 头。〕</td>
+</tr>
+<tr>
+<td>A17.3.1.2.4　下一头部</td>
+<td><strong>CA17-16</strong>　Next Header 必须设为 <code>0x11</code>（UDP）。</td>
+</tr>
+<tr>
+<td>A17.3.1.2.5　跳数限制</td>
+<td><strong>CA17-17</strong>　Hop Limit 必须取关联地址向量中 Hop Limit 分量的值。</td>
+</tr>
+<tr>
+<td>A17.3.1.2.6　源和目的 IP 地址</td>
+<td><strong>CA17-18</strong>　源地址必须取关联地址向量中由端口和 SGID 索引引用的端口 GID 表项中的 IPv6 地址。<strong>CA17-19</strong>　目的地址必须取该地址向量 DGID 分量中的 IPv6 地址。</td>
+</tr>
+</tbody></table>
+<h3 id="A17-3-2-UDP-头字段"><a href="#A17-3-2-UDP-头字段" class="headerlink" title="A17.3.2　UDP 头字段"></a>A17.3.2　UDP 头字段</h3><p>UDP 头的格式见 IETF RFC 768。RoCEv2 对各字段的取值规定如下。</p>
+<p><strong>A17.3.2.1　源端口。</strong> 网络设备可以把 UDP 源端口作为多条备选路由之间的选路依据之一（见 A17.9.4）。因此，对于彼此有顺序要求的报文，例如同一个面向连接的队列对（QP）的报文，HCA 宜使用固定的源端口值。</p>
+<p><strong>A17.3.2.2　目的端口。CA17-20</strong>　UDP 目的端口必须设为 IANA 为 RoCEv2 分配的值〔注 8〕。</p>
+<p><strong>A17.3.2.3　长度。CA17-21</strong>　UDP Length 必须等于从 UDP 头开始到 4 字节 ICRC 的最后一个字节为止的字节数。</p>
+<p><strong>A17.3.2.4　校验和。</strong> RoCEv2 报文的 UDP Checksum 宜设为 0。</p>
+<h3 id="A17-3-3-RoCEv2-报文的-ICRC"><a href="#A17-3-3-RoCEv2-报文的-ICRC" class="headerlink" title="A17.3.3　RoCEv2 报文的 ICRC"></a>A17.3.3　RoCEv2 报文的 ICRC</h3><p>RoCEv2 实现了一个 32 位的端到端 CRC，称为 ICRC。它覆盖报文中的所有不变字段。以太网帧校验序列（FCS）通常逐跳更新，ICRC 则提供跨越各跳的附加保护。</p>
+<p><strong>CA17-22</strong>　RoCEv2 生成和校验 ICRC 时，必须遵循《InfiniBand 规范》第 1 卷 §7.8.1 为 RoCE 和 InfiniBand 定义的算法，并作以下调整。</p>
+<ol>
+<li>先让 64 个值为 1 的比特参与计算〔注 9〕。</li>
+<li>随后处理 IP 数据报，从 IP 头的第一个字节起，直到紧挨 ICRC 字段之前的最后一个 IB 有效载荷字节，包含首尾字节。</li>
+<li>为避免中途发生的合法改动改变计算结果，在计算或校验 ICRC 时，将 IP 头中的可变字段按全 1 处理。IPv4 中包括 TTL、首部校验和、服务类型（DSCP 和 ECN）。IPv6 中包括 Traffic Class（DSCP 和 ECN）、Flow Label 和 Hop Limit。</li>
+<li>在计算或校验时，UDP Checksum 字段也按全 1 处理。</li>
+</ol>
+<h3 id="A17-3-4-RoCEv2-入站报文校验"><a href="#A17-3-4-RoCEv2-入站报文校验" class="headerlink" title="A17.3.4　RoCEv2 入站报文校验"></a>A17.3.4　RoCEv2 入站报文校验</h3><p><strong>CA17-23</strong>　必须按基础规范的规定校验 RoCEv2 报文，同时应用 A17.4 明确列出的修改。</p>
+<p><strong>CA17-24</strong>　收到的 RoCEv2 报文若不符合 A17.3.1、A17.3.2 或 A17.3.3 对 EtherType 与 IP 字段、UDP 字段及 ICRC 的规定，必须静默丢弃。</p>
+<h2 id="A17-4-InfiniBand-传输协议规范的适用调整"><a href="#A17-4-InfiniBand-传输协议规范的适用调整" class="headerlink" title="A17.4　InfiniBand 传输协议规范的适用调整"></a>A17.4　InfiniBand 传输协议规范的适用调整</h2><p>本节说明 InfiniBand 传输协议规定的行为在 RoCEv2 上需要作哪些调整。</p>
+<p><strong>CA17-25</strong>　包含 RoCEv2 端口且声明符合本附录的 HCA，必须符合基础规范第 9 章定义的 InfiniBand 传输协议，并应用本节明确规定的调整和例外。</p>
+<h3 id="A17-4-1-RoCEv2-寻址"><a href="#A17-4-1-RoCEv2-寻址" class="headerlink" title="A17.4.1　RoCEv2 寻址"></a>A17.4.1　RoCEv2 寻址</h3><p><strong>A17.4.1.1　三层地址。</strong> 为便于理解 IB 基础规范，下文也将 RoCEv2 三层地址称作 GID（全局标识符）。GID 与 IPv6 地址的格式相同。对于 IPv6，源 IP 地址（SIP）和目的 IP 地址（DIP）分别称为 SGID 和 DGID。对于 IPv4，按照 IPv4 映射 IPv6 地址的通用规则，将源、目的地址分别编码到 SGID 和 DGID 中，形式为 <code>::ffff:&lt;IPv4 地址&gt;</code>。</p>
+<p><strong>A17.4.1.2　二层地址。</strong> 基础规范中对本地路由头（LRH）及其字段的所有引用均不适用于 RoCEv2 端口。</p>
+<h3 id="A17-4-2-地址向量"><a href="#A17-4-2-地址向量" class="headerlink" title="A17.4.2　地址向量"></a>A17.4.2　地址向量</h3><p>InfiniBand 规范使用地址向量表示远端目的地及为通信选定的路径参数（基础规范 §11.2.2、§11.2.4.2）。软件通过“软件传输接口”操作地址向量字段，并将其传给传输层，用于生成出站报文和校验入站报文。</p>
+<p>RoCEv2 的地址向量包括二层、三层地址信息及 QoS、Hop Limit 等路径参数。除以下明确列出的例外外，各分量保持基础规范规定的行为。</p>
+<ul>
+<li>与 RoCE 一样，地址向量中的“发送全局路由头”标志始终为真。</li>
+<li>源三层地址 SGID 通过引用取得。地址向量中的 SGID Index 指向端口源 GID 表中的一项（见 A17.4.3）。所选表项的 GID 类型决定生成出站报文时采用的协议（见 A17.8）。</li>
+<li>与 RoCE 一样，本规范把三层至二层地址解析的具体机制留给实现。实现可按通常做法利用操作系统服务，例如主机上的 ARP 与路由基础设施。</li>
+<li>地址向量中的 DLID 分量推广为“目的二层地址”。已解析的目的 MAC 地址（DMAC）可以通过软件传输接口的 Create Address Handle 操作传入。生成关联报文时，实现可以直接使用该地址〔注 10〕。若把该分量设为 <code>0xFFFFFFFFFFFF</code>，则由相应的 Create Address Handle 或 Modify QP 操作的实现完成三层至二层地址解析。</li>
+<li>Source Path Bits 分量不适用于 RoCEv2。源二层地址由所选 SGID 隐含指定，由实现通过底层操作系统提供的常规服务取得。</li>
+<li>SL（服务等级）决定生成报文的以太网优先级。SL 0～7 分别直接映射为优先级 0～7，SL 8～15 保留。</li>
+</ul>
+<h3 id="A17-4-3-端口-GID-表"><a href="#A17-4-3-端口-GID-表" class="headerlink" title="A17.4.3　端口 GID 表"></a>A17.4.3　端口 GID 表</h3><p>每个 RoCEv2 端口都维护一张 GID 表，保存为该端口配置的所有三层地址，见基础规范 §10.2.2.1。表中地址可属于 IPv4、IPv6 或 IB GID〔注 11〕。RoCEv2 为每项增加 GID type 属性，指明三层地址类型。</p>
+<p><strong>CA17-26</strong>　RoCEv2 端口的 GID 表项必须具有 GID type 属性，取值为 IPv4、IPv6 或 IB GID。</p>
+<p>出站报文依据所选表项的 GID 类型选择协议，详见 A17.8。软件栈负责在端口创建或删除三层地址后维护 GID 表。通常通过与操作系统及其主机管理接口交互来完成，例如订阅相关回调或事件。</p>
+<h3 id="译者补充-从-IPv4-地址到-SGID-Index-的例子"><a href="#译者补充-从-IPv4-地址到-SGID-Index-的例子" class="headerlink" title="译者补充　从 IPv4 地址到 SGID Index 的例子"></a>译者补充　从 IPv4 地址到 SGID Index 的例子</h3><p>假设 A 的 IPv4 地址为 <code>192.0.2.10</code>，B 的地址为 <code>192.0.2.20</code>，两端使用 RoCEv2&#x2F;IPv4。按本版 A17.4.1.1 和 A17.4.3 的模型，相应信息可以这样表示。</p>
+<table>
+<thead>
+<tr>
+<th>信息</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A 的端口源 GID 表项</td>
+<td>GID 值为 <code>::ffff:192.0.2.10</code>，类型为 IPv4</td>
+</tr>
+<tr>
+<td>A 的 AV 中的 SGID Index</td>
+<td>假设为 2，表示引用所选端口源 GID 表的第 2 号表项</td>
+</tr>
+<tr>
+<td>A 的 AV 中的 DGID</td>
+<td><code>::ffff:192.0.2.20</code></td>
+</tr>
+<tr>
+<td>最终 IPv4 报文的地址</td>
+<td>源 IP 为 <code>192.0.2.10</code>，目的 IP 为 <code>192.0.2.20</code></td>
+</tr>
+</tbody></table>
+<p>其中 SGID Index 的值由实际设备和软件栈维护，此处的 2 只用于示意。表项使用 128 位 GID 形式保存 IPv4 地址，网卡按选定的地址和类型生成 IPv4 报文。使用 IPv6 时，GID 可直接保存相应 IPv6 地址。</p>
+<p>源端还要根据路由和邻居信息确定下一跳 MAC。若 A 与 B 位于同一二层子网，下一跳可以是 B；若需要跨子网转发，A 的首个以太网帧发往所选路由器的 MAC，IP 目的地址仍为 B。</p>
+<p>对双模式端口，本版规范还允许 IB GID 类型用于原始 RoCE。面向连接的 QP 根据所配置的源 GID 表项选择模式，UD 根据每条 WQE 的 AV 选择模式，具体规则见 A17.8。本文沿用 2014 年附录的字段分类，现代 Linux 的查询接口和显示名称应以所用内核及驱动文档为准。本例对应 A17.4.1～A17.4.3 与 A17.8。</p>
+<h3 id="A17-4-4-GRH-检查"><a href="#A17-4-4-GRH-检查" class="headerlink" title="A17.4.4　GRH 检查"></a>A17.4.4　GRH 检查</h3><p>基础规范 §9.6.1.2 定义了接收 IB 报文时校验 GRH（三层头）的规则。RoCEv2 使用 IP 头，以下规则替代基础规范中相应的规定。所有 RoCEv2 报文都携带 IP 头，因此 C9-43.1.1 和 C9-43.1.2 不适用。Next Header 或 Protocol 字段的值为 <code>0x11</code>（UDP），因此 C9-44 也不适用。</p>
+<p><strong>A17.4.4.1　IP 版本。</strong> 基础规范的 C9-45 替换如下。</p>
+<p><strong>CA17-27</strong>　IPv6 格式的 RoCEv2 报文若版本号不为 6，必须静默丢弃。IPv4 格式的报文若版本号不为 4，同样必须静默丢弃。</p>
+<p><strong>A17.4.4.2　地址校验规则。</strong> 基础规范 §9.6.1.2.3 规定的入站三层地址校验规则同样适用于 RoCEv2。校验 IPv6 报文时，以 IPv6 源、目的地址分别作为 SGID 和 DGID。校验 IPv4 报文时，将源、目的 IPv4 地址分别映射成 <code>::ffff:&lt;IPv4&gt;</code> 形式的 GID。DGID 检查还须校验协议类型，见 A17.8。</p>
+<h3 id="A17-4-5-不可靠数据报（UD）"><a href="#A17-4-5-不可靠数据报（UD）" class="headerlink" title="A17.4.5　不可靠数据报（UD）"></a>A17.4.5　不可靠数据报（UD）</h3><p><strong>A17.4.5.1　UD 完成队列项（CQE）。</strong> 对 UD 服务，CQE 包含远端地址信息（基础规范 §11.4.2.1）。在 RoCEv2 中，该信息包括源二层地址和一个标志，用于指明收到的是 IPv4、IPv6 还是 RoCE 帧。</p>
+<p><strong>A17.4.5.2　将三层头分散写入 UD 接收缓冲区。</strong> 用户投递的 UD 接收缓冲区，其前 40 字节保留给入站报文的三层头（基础规范 §11.4.1.2）。RoCEv2 把 IP 头填入该区域。IPv6 头占用全部 40 字节。IPv4 头占用后半段的 20 字节，即从缓冲区起点偏移 20 字节处开始，前 20 字节的内容未定义。</p>
+<h3 id="A17-4-6-IB-原始数据报"><a href="#A17-4-6-IB-原始数据报" class="headerlink" title="A17.4.6　IB 原始数据报"></a>A17.4.6　IB 原始数据报</h3><p>InfiniBand 架构定义了绕过 IB 传输协议的 Raw 服务（基础规范 §9.8.4），由 InfiniBand 链路层提供。与 RoCE 相同，RoCEv2 采用以太网链路层，因此 IB 的 Raw Ethertype 和 Raw IPv6 数据报均不适用。</p>
+<p><strong>CA17-28</strong>　声明符合本附录的 HCA 不得在 RoCEv2 端口上支持 IB Raw 数据报。由此，基础规范中所有对 Raw Packets 的引用均不适用于该端口。</p>
+<h3 id="A17-4-7-InfiniBand-分区"><a href="#A17-4-7-InfiniBand-分区" class="headerlink" title="A17.4.7　InfiniBand 分区"></a>A17.4.7　InfiniBand 分区</h3><p>如何填充 RoCEv2 端口的 P_Key（分区键）表不在本附录的规定范围内。本附录要求上电初始化后的分区表至少包含基础规范第 10 章“软件传输接口”所述的默认 P_Key。接收入站报文时，按基础规范第 9 章的报头校验规则检查 BTH 中的 P_Key。</p>
+<h3 id="译者补充-P-Key、Q-Key-和-R-Key-分别校验什么"><a href="#译者补充-P-Key、Q-Key-和-R-Key-分别校验什么" class="headerlink" title="译者补充　P_Key、Q_Key 和 R_Key 分别校验什么"></a>译者补充　P_Key、Q_Key 和 R_Key 分别校验什么</h3><p>这三个字段都带有 Key 一词，设备使用它们校验不同范围的访问。按报文从通信端点到目标资源的处理过程，可以作如下对照。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>位置与长度</th>
+<th>校验对象</th>
+<th>接收端依据</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>P_Key</td>
+<td>BTH，16 位</td>
+<td>分区成员资格及相应通信权限</td>
+<td>端口 P_Key 表和相关分区规则</td>
+</tr>
+<tr>
+<td>Q_Key</td>
+<td>DETH，32 位</td>
+<td>数据报访问目标接收队列的权限，常见于 UD</td>
+<td>目标 QP 配置的 Q_Key</td>
+</tr>
+<tr>
+<td>R_Key</td>
+<td>RETH 或 AtomicETH，32 位</td>
+<td>对远端指定内存范围执行相应操作的权限</td>
+<td>已注册或绑定的内存资源及其地址范围、访问权限等保护信息</td>
+</tr>
+</tbody></table>
+<p>例如，普通 RC WRITE 的报头中包含 P_Key 和 R_Key，普通 UD SEND 包含 P_Key 和 Q_Key。UD SEND 的目标缓冲区由接收端投递的接收请求提供，发送端通过目的 QP 和 Q_Key 访问该接收端点。RC WRITE 则用 RETH 中的地址和 R_Key 描述远端内存访问。</p>
+<p>完整检查还涉及 QP 的配置、传输状态和资源之间的保护关系。表中列出的是各 Key 所承担的校验职责。主规范相关定义见 §9.2.7（P_Key）、§9.3.2.1（Q_Key）、§9.3.3.2（R_Key），RoCEv2 的 P_Key 调整见 A17.4.7。<a target="_blank" rel="noopener" href="https://github.com/singgel/AI_LINE/blob/master/IB%20Specification%20Vol%201-Release-1.3-2015-03-03.pdf">主规范英文副本</a></p>
+<h3 id="A17-4-8-InfiniBand-拥塞控制"><a href="#A17-4-8-InfiniBand-拥塞控制" class="headerlink" title="A17.4.8　InfiniBand 拥塞控制"></a>A17.4.8　InfiniBand 拥塞控制</h3><p>RoCEv2 的拥塞管理见 A17.9.3。基础规范附录 A10 的 InfiniBand 拥塞控制不适用于 RoCEv2 端口。即便通道适配器（CA）的 InfiniBand 端口声明符合 A10，其 RoCEv2 端口也无须支持 A10 所定义的端口属性、计数器或控制项。</p>
+<p><strong>CA17-29</strong>　附录 A10 在 BTH 中定义的拥塞控制位 B（BECN）和 F（FECN）在 RoCEv2 端口上不用，必须忽略。</p>
+<h3 id="A17-4-9-InfiniBand-服务质量（QoS）"><a href="#A17-4-9-InfiniBand-服务质量（QoS）" class="headerlink" title="A17.4.9　InfiniBand 服务质量（QoS）"></a>A17.4.9　InfiniBand 服务质量（QoS）</h3><p>基础规范附录 A13 的 QoS 管理依赖 IB 链路层能力，不适用于 RoCEv2 端口。即便适配器的 IB 端口声明符合 A13，其 RoCEv2 端口也无须支持相应的端口属性、计数器或控制项。</p>
+<h2 id="A17-5-InfiniBand-verbs-的适用调整"><a href="#A17-5-InfiniBand-verbs-的适用调整" class="headerlink" title="A17.5　InfiniBand verbs 的适用调整"></a>A17.5　InfiniBand verbs 的适用调整</h2><p>以下各节规定 RoCEv2 端口所需的 verbs 修改。</p>
+<p><strong>CA17-30</strong>　RoCEv2 HCA 必须采用本节规定的 verbs 修改。</p>
+<h3 id="A17-5-1-查询-HCA（Query-HCA）"><a href="#A17-5-1-查询-HCA（Query-HCA）" class="headerlink" title="A17.5.1　查询 HCA（Query HCA）"></a>A17.5.1　查询 HCA（Query HCA）</h3><p>对 RoCEv2 端口，查询操作输出的端口属性列表作如下调整。</p>
+<ul>
+<li>Base LID、LMC、HCA 支持的最大虚拟通道数、可选的 InitTypeReply 值，以及该 HCA 每个 RoCE 端口的子网管理器地址信息均不使用，必须忽略。</li>
+<li>CapabilityMask 中的 IsSM、IsSMDisabled、IsSNMPTunnelingSupported 和 IsClientReregistrationSupported 位均不使用，必须忽略。</li>
+<li>端口属性列表的 port-type 属性必须增加 RoCEv2 取值，表示该端口为 RoCEv2 类型。</li>
+<li>端口属性列表必须增加 RoCE Supported 能力位。此位仅用于新定义的 RoCEv2 类型端口。置位表示该端口可以同时以 RoCEv2 和 RoCE 模式工作（见 A17.8）。</li>
+</ul>
+<h3 id="A17-5-2-修改-HCA（Modify-HCA）"><a href="#A17-5-2-修改-HCA（Modify-HCA）" class="headerlink" title="A17.5.2　修改 HCA（Modify HCA）"></a>A17.5.2　修改 HCA（Modify HCA）</h3><p>对于与 RoCEv2 端口关联的端口属性列表输入参数，CapabilityMask 中的 IsSM、IsSNMPTunnelingSupported 位不用，作为保留位。</p>
+<h3 id="A17-5-3-创建、修改或查询地址句柄"><a href="#A17-5-3-创建、修改或查询地址句柄" class="headerlink" title="A17.5.3　创建、修改或查询地址句柄"></a>A17.5.3　创建、修改或查询地址句柄</h3><p>地址向量分量必须按 A17.4.2 修改。QP 关联到 RoCEv2 端口时，若创建或修改地址句柄使用了保留的 SL 值（8～15），可以返回 Invalid Address Vector（无效地址向量）错误。</p>
+<h3 id="A17-5-4-修改或查询-QP、修改或查询-XRC-目标-QP"><a href="#A17-5-4-修改或查询-QP、修改或查询-XRC-目标-QP" class="headerlink" title="A17.5.4　修改或查询 QP、修改或查询 XRC 目标 QP"></a>A17.5.4　修改或查询 QP、修改或查询 XRC 目标 QP</h3><p>地址向量和备用路径分量必须按 A17.4.2 修改。QP 关联到 RoCEv2 端口时，若 Modify Queue Pair 或 Modify XRC Target QP 使用了保留的 SL 值（8～15），可以返回 Invalid Address Vector 错误。</p>
+<h3 id="A17-5-5-修改或查询-EE-上下文"><a href="#A17-5-5-修改或查询-EE-上下文" class="headerlink" title="A17.5.5　修改或查询 EE 上下文"></a>A17.5.5　修改或查询 EE 上下文</h3><p>主地址向量和备用路径分量必须按 A17.4.2 修改。端到端（EE）上下文关联到 RoCEv2 端口时，若 Modify EE Context 使用了保留的 SL 值（8～15），可以返回 Invalid Address Vector 错误。</p>
+<h3 id="A17-5-6-将-QP-加入或移出多播组"><a href="#A17-5-6-将-QP-加入或移出多播组" class="headerlink" title="A17.5.6　将 QP 加入或移出多播组"></a>A17.5.6　将 QP 加入或移出多播组</h3><p>若 QP 关联到 RoCEv2 端口，输入参数中的多播组 MLID 不用，必须忽略。与 RoCE 端口关联时，输出参数中移除“无效的多播 MLID”，该值不再是此操作的有效返回结果。</p>
+<h3 id="A17-5-7-轮询完成结果（Poll-for-Completion）"><a href="#A17-5-7-轮询完成结果（Poll-for-Completion）" class="headerlink" title="A17.5.7　轮询完成结果（Poll for Completion）"></a>A17.5.7　轮询完成结果（Poll for Completion）</h3><p>对于 RoCEv2 端口，数据报服务返回的远端端口地址和 QP 信息（基础规范表 97）必须按 A17.4.5.1 关于 UD 完成队列项的规定修改。</p>
+<h3 id="A17-5-8-取得特殊-QP（Get-Special-QP）"><a href="#A17-5-8-取得特殊-QP（Get-Special-QP）" class="headerlink" title="A17.5.8　取得特殊 QP（Get Special QP）"></a>A17.5.8　取得特殊 QP（Get Special QP）</h3><p>RoCEv2 端口没有 QP0，也不支持两种 Raw 数据报，因此 Get Special QP 仅适用于通用服务接口（GSI）的 QP，即 QP1。基础规范 §11.2.5 的 C11-13 中与 QP0 有关的规定以及 o11-1 均不适用。在 RoCEv2 端口上对 QP1 之外的 QP 调用 Get Special QP，必须返回 Invalid Special QP Type（无效的特殊 QP 类型）错误。</p>
+<h3 id="A17-5-9-投递发送请求（Post-Send-Request）"><a href="#A17-5-9-投递发送请求（Post-Send-Request）" class="headerlink" title="A17.5.9　投递发送请求（Post Send Request）"></a>A17.5.9　投递发送请求（Post Send Request）</h3><p>必须从 Post Send Request 可选的服务类型中移除 Raw。基础规范中该 verb 的“操作类型矩阵”相应移除 Raw 服务对应的一行。</p>
+<h3 id="A17-5-10-无关联异步事件"><a href="#A17-5-10-无关联异步事件" class="headerlink" title="A17.5.10　无关联异步事件"></a>A17.5.10　无关联异步事件</h3><p><strong>CA17-31</strong>　RoCEv2 端口不得支持 Client Reregistration（客户端重新注册）。</p>
+<p><strong>CA17-32</strong>　RoCEv2 端口不得支持可选的 Port Change Event（端口变更事件）。</p>
+<h2 id="A17-6-InfiniBand-管理的适用调整"><a href="#A17-6-InfiniBand-管理的适用调整" class="headerlink" title="A17.6　InfiniBand 管理的适用调整"></a>A17.6　InfiniBand 管理的适用调整</h2><p>InfiniBand 架构中的下列管理类及其相应规范性规定不适用于 RoCEv2 端口：子网管理（Subnet Management）、子网管理服务（Subnet Administration）、性能管理、设备管理、基板管理、SNMP 隧道、厂商专用类、应用专用类、拥塞控制、引导管理和 BIS。RoCEv2 端口连接到 IP 子网，子网使用通行的以太网&#x2F;IP 管理方法与标准，这些方法和标准超出本规范范围。</p>
+<p>QP0 是专用于子网管理器与子网管理代理之间通信的特殊队列对，同样不适用于 RoCEv2 端口。</p>
+<p><strong>CA17-33</strong>　RoCEv2 端口收到的报文，若其 BTH 的目的 QP 字段为 QP0，必须静默丢弃。</p>
+<p>预期以太网管理域和 InfiniBand 管理域之间没有 InfiniBand 管理通信。因此，引用 RoCE 端口的 InfiniBand 管理方法与属性组合，可在管理数据报（MAD）通用状态字段的“无效字段代码”中返回错误码 7。这表示属性或属性修饰符中至少有一个字段的值无效，包括保留值和超过架构规定上限的值。</p>
+<h3 id="A17-6-1-通信管理"><a href="#A17-6-1-通信管理" class="headerlink" title="A17.6.1　通信管理"></a>A17.6.1　通信管理</h3><p>RoCEv2 使用基础规范第 12 章定义的 InfiniBand 通信管理（CM）协议。本节规定如何调整相关 MAD，以消除对本地地址的引用。用于建立 RoCEv2 连接的通信管理报文是普通 RoCEv2 报文，其 IP 版本（IPv4 或 IPv6）与拟建立的连接一致。若兼容原始 RoCE 的 RoCEv2 端口建立的是原始 RoCE 连接，则使用原始 RoCE 通信管理报文（见 A17.5.1）。</p>
+<h4 id="A17-6-1-1-REQ-消息"><a href="#A17-6-1-1-REQ-消息" class="headerlink" title="A17.6.1.1　REQ 消息"></a>A17.6.1.1　REQ 消息</h4><p><strong>CA17-34</strong>　在 RoCEv2 端口间建立连接时，REQ 中主路径本地端口 LID、主路径远端端口 LID、备用路径本地端口 LID 和备用路径远端端口 LID 四个字段均为保留字段。接收方必须忽略，不得检查或校验其值。</p>
+<h4 id="A17-6-1-2-REJ-消息"><a href="#A17-6-1-2-REJ-消息" class="headerlink" title="A17.6.1.2　REJ 消息"></a>A17.6.1.2　REJ 消息</h4><p><strong>CA17-35</strong>　在 RoCEv2 端口间建立连接时，REJ 消息不得发送以下拒绝原因码：代码 13（主路径远端端口 LID 被拒绝）和代码 19（备用路径远端端口 LID 被拒绝）。</p>
+<h4 id="A17-6-1-3-LAP-消息"><a href="#A17-6-1-3-LAP-消息" class="headerlink" title="A17.6.1.3　LAP 消息"></a>A17.6.1.3　LAP 消息</h4><p><strong>CA17-36</strong>　在 RoCEv2 端口间建立备用路径时，LAP 中备用路径本地和远端端口 LID 均为保留字段。接收方必须忽略，不得检查或校验其值。</p>
+<h4 id="A17-6-1-4-APR-消息"><a href="#A17-6-1-4-APR-消息" class="headerlink" title="A17.6.1.4　APR 消息"></a>A17.6.1.4　APR 消息</h4><p><strong>CA17-37</strong>　在 RoCEv2 端口间建立备用路径时，APR 消息不得发送状态码 7（提议的备用路径远端端口 LID 被拒绝）。</p>
+<h4 id="A17-6-1-5-SAP-消息"><a href="#A17-6-1-5-SAP-消息" class="headerlink" title="A17.6.1.5　SAP 消息"></a>A17.6.1.5　SAP 消息</h4><p><strong>CA17-38</strong>　备用路径本地端口 LID 字段的值为保留值，接收方必须忽略。</p>
+<h2 id="A17-7-通道适配器"><a href="#A17-7-通道适配器" class="headerlink" title="A17.7　通道适配器"></a>A17.7　通道适配器</h2><p>基础规范定义了通道适配器、交换机等硬件实体。这些实体实现 InfiniBand 架构各层，包括 IB 定义的物理层和链路层。基础规范第 17 章对通道适配器（CA）作出具体规定，其中大多数符合性条款同样适用于支持一个或多个 RoCEv2 端口的 CA。本节列出例外。</p>
+<h3 id="A17-7-1-加载-P-Key-表"><a href="#A17-7-1-加载-P-Key-表" class="headerlink" title="A17.7.1　加载 P_Key 表"></a>A17.7.1　加载 P_Key 表</h3><p>C17-7 以子网管理器直接设置 P_Key 表为前提。由于 RoCEv2 端口不支持 InfiniBand 子网管理，C17-7 不适用于这些端口。除本附录其他位置规定的默认 P_Key 要求外，本规范不定义设置 RoCEv2 端口 P_Key 表的方法。</p>
+<h3 id="A17-7-2-本地路由报文"><a href="#A17-7-2-本地路由报文" class="headerlink" title="A17.7.2　本地路由报文"></a>A17.7.2　本地路由报文</h3><p>C17-9 涉及 IB 的本地路由报文。RoCEv2 没有这种报文，故 C17-9 不适用。</p>
+<h3 id="A17-7-3-背压与死锁预防"><a href="#A17-7-3-背压与死锁预防" class="headerlink" title="A17.7.3　背压与死锁预防"></a>A17.7.3　背压与死锁预防</h3><p>C17-19 和 C17-20 对 CA 施加背压的能力作出了具体限制。对于声明符合本附录的 CA，这两项要求不适用于其 RoCEv2 端口。</p>
+<h3 id="A17-7-4-入站报文检查"><a href="#A17-7-4-入站报文检查" class="headerlink" title="A17.7.4　入站报文检查"></a>A17.7.4　入站报文检查</h3><p>基础规范 C17-21 替换为以下条款。</p>
+<p><strong>CA17-39</strong>　对于 RoCEv2 端口，CA 必须检查所有入站报文是否存在传输层错误。</p>
+<h3 id="A17-7-5-对-QP0-的支持"><a href="#A17-7-5-对-QP0-的支持" class="headerlink" title="A17.7.5　对 QP0 的支持"></a>A17.7.5　对 QP0 的支持</h3><p>C17-24 不适用于 RoCEv2 端口。</p>
+<h2 id="A17-8-与-RoCE-端节点互操作"><a href="#A17-8-与-RoCE-端节点互操作" class="headerlink" title="A17.8　与 RoCE 端节点互操作"></a>A17.8　与 RoCE 端节点互操作</h2><p>RoCEv2 端口可以与 RoCE 端口互操作。为此，RoCEv2 端口可以选择支持生成和处理 RoCE 报文（见 A17.5.1）。选择 RoCE 或 RoCEv2 协议，由端口 GID 表中相应表项的 GID type 属性控制（见 A17.4.3）。</p>
+<p><strong>CA17-40</strong>　在支持 RoCE 的 RoCEv2 端口上，面向连接的 QP 必须按为该 QP 配置的端口 GID 表项的类型选择工作模式（RoCE 或 RoCEv2）。该表项通过 Modify QP 配置。</p>
+<p><strong>CA17-41</strong>　对于传输协议要求校验 DGID 的入站报文（基础规范 §9.6.1.2.3），若参与 DGID 校验的本地端口 GID 表项类型与收到报文的协议不匹配，必须判定校验失败。</p>
+<p><strong>CA17-42</strong>　在支持 RoCE 的 RoCEv2 端口上，UD QP 生成报文时，必须按照工作队列项（WQE）中地址向量所引用的端口 GID 表项类型，选择 RoCE 或 RoCEv2 模式。</p>
+<p><strong>CA17-43</strong>　在支持 RoCE 的 RoCEv2 端口上，UD QP 必须将 RoCE 和 RoCEv2 两种格式的报文均视为有效格式并予以接收。</p>
+<h2 id="A17-9-RoCEv2-网络方面的考虑"><a href="#A17-9-RoCEv2-网络方面的考虑" class="headerlink" title="A17.9　RoCEv2 网络方面的考虑"></a>A17.9　RoCEv2 网络方面的考虑</h2><h3 id="A17-9-1-无损网络"><a href="#A17-9-1-无损网络" class="headerlink" title="A17.9.1　无损网络"></a>A17.9.1　无损网络</h3><p>与 RoCE 一样，RoCEv2 的底层网络宜配置为无损网络。这里所说的无损，允许出现个别报文丢失。RoCEv2 的传输协议包含端到端可靠交付机制，并内置报文重传逻辑。重传逻辑通常由硬件实现，发生丢包时可以在无须软件栈介入的情况下启动恢复。对底层无损网络的要求，旨在避免 RoCEv2 报文因网络内部的资源争用而被丢弃。</p>
+<p>在数据中心以太网中，这种无损行为通常通过链路层流量控制实现。IEEE 802.1Qbb 为以太网规定了基于优先级的链路层流控，适合承载 RoCEv2 流量。也可以使用 802.1Qbb 以外的方法实现无损行为。</p>
+<p>当 RoCEv2 报文跨越多个二层子网时，为实现端到端无损，中间三层路由器宜在发往下一子网时，把报文的二层优先级设为该子网上已启用 802.1Qbb 链路层流控的优先级。通常可以通过三层路由器的常规配置，控制经过报文的服务类别映射。</p>
+<p>这一无损建议不对融合网络中共存的其他流量施加同样的限制。其他流量宜使用不同的优先级，并可在相应优先级上关闭链路层流控。二层交换机和三层路由器通常会向不同优先级的流量分配独立队列和缓冲资源，从而将无损的 RoCEv2 流量与通常工作在有损模式下的其他流量（例如 TCP）有效隔离。</p>
+<h3 id="A17-9-2-RoCEv2-服务质量"><a href="#A17-9-2-RoCEv2-服务质量" class="headerlink" title="A17.9.2　RoCEv2 服务质量"></a>A17.9.2　RoCEv2 服务质量</h3><p>RoCEv2 流量可以利用 IP&#x2F;以太网的三层和二层 QoS。低延迟、高带宽是 RDMA 的常见需求，当 RoCEv2 与其他 TCP&#x2F;UDP 流量共用一套网络时，QoS 尤为重要。和其他 IP 流一样，RoCEv2 的 QoS 通过配置网络中的相应机制实现，例如 IEEE 802.1Qaz 定义的增强传输选择（ETS）。报文或流的识别采用 IP&#x2F;以太网的通行方法，如 DSCP 和 802.1Q，并由地址向量中的 Traffic Class 参数控制（见 A17.4.2）。</p>
+<h3 id="A17-9-3-RoCEv2-拥塞管理"><a href="#A17-9-3-RoCEv2-拥塞管理" class="headerlink" title="A17.9.3　RoCEv2 拥塞管理"></a>A17.9.3　RoCEv2 拥塞管理</h3><p>RoCEv2 拥塞管理（RCM）可以避免拥塞热点，优化网络吞吐量。网络中刚出现的拥塞会被反馈给流量源，源端随即降低注入速率，以防缓冲区饱和和排队延迟上升。</p>
+<p>拥塞管理也与共存的 TCP&#x2F;UDP&#x2F;IP 流量有关。假定 RoCEv2 与其他流量按预期使用不同优先级，且每组优先级各有带宽分配〔注 12〕，两类流量受到的拥塞影响以及各自作出或未作出的响应，原则上不应彼此干扰。</p>
+<p>RCM 采用 RFC 3168 的 ECN 机制发出拥塞信号。涉及 RoCEv2 流量的拥塞发生时，网络设备利用 IP 头中的 ECN 字段标记报文（见 A17.3.1.1.3 和 A17.3.1.2.2）。目的端节点对标记的解释与基础传输头（BTH）中前向拥塞通知位 FECN 的含义类似。带 ECN 拥塞标记的报文到达目的端后，目的端将拥塞通知反馈给源端，源端随即限制相应 QP 的报文注入速率。</p>
+<p>RCM 属于可选规范行为。实现 RCM 的 RoCEv2 HCA 必须遵守以下规定。</p>
+<p><strong>CA17-44</strong>　支持 RoCEv2 拥塞管理的 HCA 收到有效 RoCEv2 报文，且其 IP 头的 ECN 字段为二进制 <code>11</code> 时，必须按图 6 生成 RoCEv2 拥塞通知报文（CNP），发往该报文的源端。对于同一 QP 上多个带有此类标记的报文，HCA 可以合并发送一条 CNP。</p>
+<p><strong>CA17-45</strong>　支持 RoCEv2 拥塞管理的 HCA 收到 CNP 后，必须降低该 CNP 指定 QP 的注入速率。调整幅度由降速参数决定，参数配置超出本规范范围。</p>
+<p><strong>CA17-46</strong>　对于支持 RoCEv2 拥塞管理的 HCA，从收到某一 QP 最近一条 CNP 算起，在经过可配置的时长和&#x2F;或该 QP 已发送可配置的字节数后，HCA 宜提高该 QP 的注入速率。时长、已发送字节数和提速幅度的配置超出本规范范围。</p>
+<p><strong>图 6　RoCEv2 拥塞通知报文格式</strong></p>
+<table>
+<thead>
+<tr>
+<th>在线顺序</th>
+<th>内容与字段取值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MAC 头 → IPv4&#x2F;IPv6 头 → UDP 头</td>
+<td>CNP 的外层头部</td>
+</tr>
+<tr>
+<td>BTH</td>
+<td>DestQP 设为本次 CNP 针对的 QP 号；Opcode 为二进制 <code>10000001</code>；PSN、SE、M 均为 0；P_Key 与触发通知的 ECN 标记报文的 BTH 中的 P_Key 相同。</td>
+</tr>
+<tr>
+<td>16 字节保留字段</td>
+<td>发送方必须置零，接收方忽略。</td>
+</tr>
+<tr>
+<td>ICRC → FCS</td>
+<td>依次位于报文末尾。</td>
+</tr>
+</tbody></table>
+<h3 id="A17-9-4-RoCEv2-的等价多路径（ECMP）"><a href="#A17-9-4-RoCEv2-的等价多路径（ECMP）" class="headerlink" title="A17.9.4　RoCEv2 的等价多路径（ECMP）"></a>A17.9.4　RoCEv2 的等价多路径（ECMP）</h3><p>数据中心 IP 网络通常使用路径选择机制来均衡负载，提高网络拓扑的利用率。等价多路径（ECMP）是常见方法之一。对给定报文，三层路由器根据若干报文字段计算散列值，从多条可用路径中选择一条，以便在利用多条路径的同时满足各个流自身的保序要求。</p>
+<p>RoCEv2 把不透明的流标识放在 UDP 源端口字段中（见 A17.3.2.1）。对于 UDP 报文，该字段参与上述散列。因此，对彼此有顺序要求的一组报文，例如来自同一面向连接 QP 的报文，RoCEv2 端节点将其源端口设为同一个固定值。对于彼此没有顺序约束的报文，可以设置不同的源端口。</p>
+<hr>
+<p><strong>原文脚注（沿用 PDF 编号）</strong></p>
+<ul>
+<li><strong>注 4</strong>　原文引用 IBTA 对 RoCE 的介绍：<a target="_blank" rel="noopener" href="http://www.infinibandta.org/content/pages.php?pg=about_us_RoCE">IBTA 原文所列链接</a>。</li>
+<li><strong>注 5</strong>　包括 VLAN，以及 IEEE 802 定义的其他以太网头部形式。</li>
+<li><strong>注 6</strong>　RoCE 的 EtherType 为 <code>0x8915</code>。</li>
+<li><strong>注 7</strong>　对当时已有的各类 RDMA 技术，广泛使用的 RDMA API 均基于 IP。</li>
+<li><strong>注 8</strong>　IANA 分配端口号后，将更新此处并列出实际值。〔译注：这是 2014 年原文的说明。IANA 后来登记的 RoCEv2 UDP 目的端口为 4791。〕<a target="_blank" rel="noopener" href="https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml?search=4791">IANA 登记记录</a></li>
+<li><strong>注 9</strong>　先处理 64 个 1，是为了与 RoCEv1 的 ICRC 等效。RoCEv1 在把 GRH 送入 CRC 计算单元之前，先输入 64 个 1 作为虚拟 LRH，沿用 IB ICRC 的计算思路（基础规范第 1 卷 §7.8.1）。</li>
+<li><strong>注 10</strong>　这样可以先完成三层至二层地址解析，再生成地址向量。原文以当时 Linux 的 RDMA CM 实现为例。</li>
+<li><strong>注 11</strong>　IB GID 类型用于与 RoCE 互操作，见 A17.8。</li>
+<li><strong>注 12</strong>　可采用 IEEE 802.1Qaz ETS 或类似机制分配带宽。</li>
+</ul>
+
+    </div>
+
+    
+    
+    
+
+      <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/RDMA/" rel="tag"># RDMA</a>
+              <a href="/tags/RoCEv2/" rel="tag"># RoCEv2</a>
+          </div>
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/2026/12/07/rdma-intro-1/" rel="prev" title="RDMA 入门（一）：从网络收发到远程内存访问">
+      <i class="fa fa-chevron-left"></i> RDMA 入门（一）：从网络收发到远程内存访问
+    </a></div>
+      <div class="post-nav-item"></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+
+
+          </div>
+          
+    <div class="comments" id="valine-comments"></div>
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#A17-1-%E5%BC%95%E8%A8%80"><span class="nav-number">1.</span> <span class="nav-text">A17.1　引言</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#A17-2-%E6%A6%82%E8%BF%B0"><span class="nav-number">2.</span> <span class="nav-text">A17.2　概述</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-2-1-InfiniBand-%E6%9E%B6%E6%9E%84"><span class="nav-number">2.1.</span> <span class="nav-text">A17.2.1　InfiniBand 架构</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-2-2-%E8%9E%8D%E5%90%88%E4%BB%A5%E5%A4%AA%E7%BD%91%E4%B8%8A%E7%9A%84-RDMA%EF%BC%88RoCE%EF%BC%89"><span class="nav-number">2.2.</span> <span class="nav-text">A17.2.2　融合以太网上的 RDMA（RoCE）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-2-3-%E4%B8%BA%E4%BB%80%E4%B9%88%E9%9C%80%E8%A6%81%E5%8F%AF%E7%BB%8F-IP-%E8%B7%AF%E7%94%B1%E7%9A%84-RDMA"><span class="nav-number">2.3.</span> <span class="nav-text">A17.2.3　为什么需要可经 IP 路由的 RDMA</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-2-4-RoCEv2%EF%BC%88%E5%8F%AF%E7%BB%8F-IP-%E8%B7%AF%E7%94%B1%E7%9A%84-RoCE%EF%BC%89"><span class="nav-number">2.4.</span> <span class="nav-text">A17.2.4　RoCEv2（可经 IP 路由的 RoCE）</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#A17-3-RoCEv2-%E6%8A%A5%E6%96%87%E6%A0%BC%E5%BC%8F"><span class="nav-number">3.</span> <span class="nav-text">A17.3　RoCEv2 报文格式</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%AF%91%E8%80%85%E8%A1%A5%E5%85%85-%E5%85%88%E5%8C%BA%E5%88%86-RC%E3%80%81UC-%E4%B8%8E-UD"><span class="nav-number">3.1.</span> <span class="nav-text">译者补充　先区分 RC、UC 与 UD</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%AF%91%E8%80%85%E8%A1%A5%E5%85%85-BTH-%E6%80%8E%E6%A0%B7%E6%8F%8F%E8%BF%B0%E4%B8%80%E6%9D%A1%E4%BC%A0%E8%BE%93%E6%8A%A5%E6%96%87"><span class="nav-number">3.2.</span> <span class="nav-text">译者补充　BTH 怎样描述一条传输报文</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%AF%91%E8%80%85%E8%A1%A5%E5%85%85-%E5%9B%BE-5-%E4%B8%AD%E7%9A%84-RETH"><span class="nav-number">3.3.</span> <span class="nav-text">译者补充　图 5 中的 RETH</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%AF%91%E8%80%85%E8%A1%A5%E5%85%85-AETH%E3%80%81ACK-%E4%B8%8E-NAK-%E6%80%8E%E6%A0%B7%E5%8F%8D%E9%A6%88%E7%BB%93%E6%9E%9C"><span class="nav-number">3.4.</span> <span class="nav-text">译者补充　AETH、ACK 与 NAK 怎样反馈结果</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%AF%91%E8%80%85%E8%A1%A5%E5%85%85-%E4%B8%8D%E5%90%8C%E6%93%8D%E4%BD%9C%E6%80%8E%E6%A0%B7%E7%BB%84%E5%90%88%E4%BC%A0%E8%BE%93%E5%A4%B4"><span class="nav-number">3.5.</span> <span class="nav-text">译者补充　不同操作怎样组合传输头</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%AF%91%E8%80%85%E8%A1%A5%E5%85%85-Immediate-Data-%E6%80%8E%E6%A0%B7%E6%8F%90%E4%BE%9B%E6%8E%A5%E6%94%B6%E4%BE%A7%E9%80%9A%E7%9F%A5"><span class="nav-number">3.6.</span> <span class="nav-text">译者补充　Immediate Data 怎样提供接收侧通知</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-3-1-EtherType-%E4%B8%8E-IP-%E5%A4%B4%E5%AD%97%E6%AE%B5"><span class="nav-number">3.7.</span> <span class="nav-text">A17.3.1　EtherType 与 IP 头字段</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#A17-3-1-1-%E4%BD%BF%E7%94%A8-IPv4-%E7%9A%84-RoCEv2"><span class="nav-number">3.7.1.</span> <span class="nav-text">A17.3.1.1　使用 IPv4 的 RoCEv2</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E8%AF%91%E8%80%85%E8%A1%A5%E5%85%85-%E4%B8%80%E6%AC%A1-WRITE-%E7%9A%84%E5%88%86%E6%AE%B5%E3%80%81%E9%95%BF%E5%BA%A6%E4%B8%8E%E7%A1%AE%E8%AE%A4"><span class="nav-number">3.7.2.</span> <span class="nav-text">译者补充　一次 WRITE 的分段、长度与确认</span></a><ol class="nav-child"><li class="nav-item nav-level-5"><a class="nav-link" href="#%E7%94%A8-4-KiB-WRITE-%E8%AE%A1%E7%AE%97%E4%B8%80%E9%81%8D"><span class="nav-number">3.7.2.1.</span> <span class="nav-text">用 4 KiB WRITE 计算一遍</span></a></li><li class="nav-item nav-level-5"><a class="nav-link" href="#%E6%AD%A3%E5%B8%B8%E5%AE%8C%E6%88%90%E4%B8%8E%E4%B8%A2%E5%8C%85%E6%81%A2%E5%A4%8D"><span class="nav-number">3.7.2.2.</span> <span class="nav-text">正常完成与丢包恢复</span></a></li></ol></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E8%AF%91%E8%80%85%E8%A1%A5%E5%85%85-Traffic-Class%E3%80%81DSCP%E3%80%81ECN-%E5%92%8C-SL"><span class="nav-number">3.7.3.</span> <span class="nav-text">译者补充　Traffic Class、DSCP、ECN 和 SL</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#A17-3-1-2-%E4%BD%BF%E7%94%A8-IPv6-%E7%9A%84-RoCEv2"><span class="nav-number">3.7.4.</span> <span class="nav-text">A17.3.1.2　使用 IPv6 的 RoCEv2</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-3-2-UDP-%E5%A4%B4%E5%AD%97%E6%AE%B5"><span class="nav-number">3.8.</span> <span class="nav-text">A17.3.2　UDP 头字段</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-3-3-RoCEv2-%E6%8A%A5%E6%96%87%E7%9A%84-ICRC"><span class="nav-number">3.9.</span> <span class="nav-text">A17.3.3　RoCEv2 报文的 ICRC</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-3-4-RoCEv2-%E5%85%A5%E7%AB%99%E6%8A%A5%E6%96%87%E6%A0%A1%E9%AA%8C"><span class="nav-number">3.10.</span> <span class="nav-text">A17.3.4　RoCEv2 入站报文校验</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#A17-4-InfiniBand-%E4%BC%A0%E8%BE%93%E5%8D%8F%E8%AE%AE%E8%A7%84%E8%8C%83%E7%9A%84%E9%80%82%E7%94%A8%E8%B0%83%E6%95%B4"><span class="nav-number">4.</span> <span class="nav-text">A17.4　InfiniBand 传输协议规范的适用调整</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-4-1-RoCEv2-%E5%AF%BB%E5%9D%80"><span class="nav-number">4.1.</span> <span class="nav-text">A17.4.1　RoCEv2 寻址</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-4-2-%E5%9C%B0%E5%9D%80%E5%90%91%E9%87%8F"><span class="nav-number">4.2.</span> <span class="nav-text">A17.4.2　地址向量</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-4-3-%E7%AB%AF%E5%8F%A3-GID-%E8%A1%A8"><span class="nav-number">4.3.</span> <span class="nav-text">A17.4.3　端口 GID 表</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%AF%91%E8%80%85%E8%A1%A5%E5%85%85-%E4%BB%8E-IPv4-%E5%9C%B0%E5%9D%80%E5%88%B0-SGID-Index-%E7%9A%84%E4%BE%8B%E5%AD%90"><span class="nav-number">4.4.</span> <span class="nav-text">译者补充　从 IPv4 地址到 SGID Index 的例子</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-4-4-GRH-%E6%A3%80%E6%9F%A5"><span class="nav-number">4.5.</span> <span class="nav-text">A17.4.4　GRH 检查</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-4-5-%E4%B8%8D%E5%8F%AF%E9%9D%A0%E6%95%B0%E6%8D%AE%E6%8A%A5%EF%BC%88UD%EF%BC%89"><span class="nav-number">4.6.</span> <span class="nav-text">A17.4.5　不可靠数据报（UD）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-4-6-IB-%E5%8E%9F%E5%A7%8B%E6%95%B0%E6%8D%AE%E6%8A%A5"><span class="nav-number">4.7.</span> <span class="nav-text">A17.4.6　IB 原始数据报</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-4-7-InfiniBand-%E5%88%86%E5%8C%BA"><span class="nav-number">4.8.</span> <span class="nav-text">A17.4.7　InfiniBand 分区</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%AF%91%E8%80%85%E8%A1%A5%E5%85%85-P-Key%E3%80%81Q-Key-%E5%92%8C-R-Key-%E5%88%86%E5%88%AB%E6%A0%A1%E9%AA%8C%E4%BB%80%E4%B9%88"><span class="nav-number">4.9.</span> <span class="nav-text">译者补充　P_Key、Q_Key 和 R_Key 分别校验什么</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-4-8-InfiniBand-%E6%8B%A5%E5%A1%9E%E6%8E%A7%E5%88%B6"><span class="nav-number">4.10.</span> <span class="nav-text">A17.4.8　InfiniBand 拥塞控制</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-4-9-InfiniBand-%E6%9C%8D%E5%8A%A1%E8%B4%A8%E9%87%8F%EF%BC%88QoS%EF%BC%89"><span class="nav-number">4.11.</span> <span class="nav-text">A17.4.9　InfiniBand 服务质量（QoS）</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#A17-5-InfiniBand-verbs-%E7%9A%84%E9%80%82%E7%94%A8%E8%B0%83%E6%95%B4"><span class="nav-number">5.</span> <span class="nav-text">A17.5　InfiniBand verbs 的适用调整</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-5-1-%E6%9F%A5%E8%AF%A2-HCA%EF%BC%88Query-HCA%EF%BC%89"><span class="nav-number">5.1.</span> <span class="nav-text">A17.5.1　查询 HCA（Query HCA）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-5-2-%E4%BF%AE%E6%94%B9-HCA%EF%BC%88Modify-HCA%EF%BC%89"><span class="nav-number">5.2.</span> <span class="nav-text">A17.5.2　修改 HCA（Modify HCA）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-5-3-%E5%88%9B%E5%BB%BA%E3%80%81%E4%BF%AE%E6%94%B9%E6%88%96%E6%9F%A5%E8%AF%A2%E5%9C%B0%E5%9D%80%E5%8F%A5%E6%9F%84"><span class="nav-number">5.3.</span> <span class="nav-text">A17.5.3　创建、修改或查询地址句柄</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-5-4-%E4%BF%AE%E6%94%B9%E6%88%96%E6%9F%A5%E8%AF%A2-QP%E3%80%81%E4%BF%AE%E6%94%B9%E6%88%96%E6%9F%A5%E8%AF%A2-XRC-%E7%9B%AE%E6%A0%87-QP"><span class="nav-number">5.4.</span> <span class="nav-text">A17.5.4　修改或查询 QP、修改或查询 XRC 目标 QP</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-5-5-%E4%BF%AE%E6%94%B9%E6%88%96%E6%9F%A5%E8%AF%A2-EE-%E4%B8%8A%E4%B8%8B%E6%96%87"><span class="nav-number">5.5.</span> <span class="nav-text">A17.5.5　修改或查询 EE 上下文</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-5-6-%E5%B0%86-QP-%E5%8A%A0%E5%85%A5%E6%88%96%E7%A7%BB%E5%87%BA%E5%A4%9A%E6%92%AD%E7%BB%84"><span class="nav-number">5.6.</span> <span class="nav-text">A17.5.6　将 QP 加入或移出多播组</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-5-7-%E8%BD%AE%E8%AF%A2%E5%AE%8C%E6%88%90%E7%BB%93%E6%9E%9C%EF%BC%88Poll-for-Completion%EF%BC%89"><span class="nav-number">5.7.</span> <span class="nav-text">A17.5.7　轮询完成结果（Poll for Completion）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-5-8-%E5%8F%96%E5%BE%97%E7%89%B9%E6%AE%8A-QP%EF%BC%88Get-Special-QP%EF%BC%89"><span class="nav-number">5.8.</span> <span class="nav-text">A17.5.8　取得特殊 QP（Get Special QP）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-5-9-%E6%8A%95%E9%80%92%E5%8F%91%E9%80%81%E8%AF%B7%E6%B1%82%EF%BC%88Post-Send-Request%EF%BC%89"><span class="nav-number">5.9.</span> <span class="nav-text">A17.5.9　投递发送请求（Post Send Request）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-5-10-%E6%97%A0%E5%85%B3%E8%81%94%E5%BC%82%E6%AD%A5%E4%BA%8B%E4%BB%B6"><span class="nav-number">5.10.</span> <span class="nav-text">A17.5.10　无关联异步事件</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#A17-6-InfiniBand-%E7%AE%A1%E7%90%86%E7%9A%84%E9%80%82%E7%94%A8%E8%B0%83%E6%95%B4"><span class="nav-number">6.</span> <span class="nav-text">A17.6　InfiniBand 管理的适用调整</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-6-1-%E9%80%9A%E4%BF%A1%E7%AE%A1%E7%90%86"><span class="nav-number">6.1.</span> <span class="nav-text">A17.6.1　通信管理</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#A17-6-1-1-REQ-%E6%B6%88%E6%81%AF"><span class="nav-number">6.1.1.</span> <span class="nav-text">A17.6.1.1　REQ 消息</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#A17-6-1-2-REJ-%E6%B6%88%E6%81%AF"><span class="nav-number">6.1.2.</span> <span class="nav-text">A17.6.1.2　REJ 消息</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#A17-6-1-3-LAP-%E6%B6%88%E6%81%AF"><span class="nav-number">6.1.3.</span> <span class="nav-text">A17.6.1.3　LAP 消息</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#A17-6-1-4-APR-%E6%B6%88%E6%81%AF"><span class="nav-number">6.1.4.</span> <span class="nav-text">A17.6.1.4　APR 消息</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#A17-6-1-5-SAP-%E6%B6%88%E6%81%AF"><span class="nav-number">6.1.5.</span> <span class="nav-text">A17.6.1.5　SAP 消息</span></a></li></ol></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#A17-7-%E9%80%9A%E9%81%93%E9%80%82%E9%85%8D%E5%99%A8"><span class="nav-number">7.</span> <span class="nav-text">A17.7　通道适配器</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-7-1-%E5%8A%A0%E8%BD%BD-P-Key-%E8%A1%A8"><span class="nav-number">7.1.</span> <span class="nav-text">A17.7.1　加载 P_Key 表</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-7-2-%E6%9C%AC%E5%9C%B0%E8%B7%AF%E7%94%B1%E6%8A%A5%E6%96%87"><span class="nav-number">7.2.</span> <span class="nav-text">A17.7.2　本地路由报文</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-7-3-%E8%83%8C%E5%8E%8B%E4%B8%8E%E6%AD%BB%E9%94%81%E9%A2%84%E9%98%B2"><span class="nav-number">7.3.</span> <span class="nav-text">A17.7.3　背压与死锁预防</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-7-4-%E5%85%A5%E7%AB%99%E6%8A%A5%E6%96%87%E6%A3%80%E6%9F%A5"><span class="nav-number">7.4.</span> <span class="nav-text">A17.7.4　入站报文检查</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-7-5-%E5%AF%B9-QP0-%E7%9A%84%E6%94%AF%E6%8C%81"><span class="nav-number">7.5.</span> <span class="nav-text">A17.7.5　对 QP0 的支持</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#A17-8-%E4%B8%8E-RoCE-%E7%AB%AF%E8%8A%82%E7%82%B9%E4%BA%92%E6%93%8D%E4%BD%9C"><span class="nav-number">8.</span> <span class="nav-text">A17.8　与 RoCE 端节点互操作</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#A17-9-RoCEv2-%E7%BD%91%E7%BB%9C%E6%96%B9%E9%9D%A2%E7%9A%84%E8%80%83%E8%99%91"><span class="nav-number">9.</span> <span class="nav-text">A17.9　RoCEv2 网络方面的考虑</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-9-1-%E6%97%A0%E6%8D%9F%E7%BD%91%E7%BB%9C"><span class="nav-number">9.1.</span> <span class="nav-text">A17.9.1　无损网络</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-9-2-RoCEv2-%E6%9C%8D%E5%8A%A1%E8%B4%A8%E9%87%8F"><span class="nav-number">9.2.</span> <span class="nav-text">A17.9.2　RoCEv2 服务质量</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-9-3-RoCEv2-%E6%8B%A5%E5%A1%9E%E7%AE%A1%E7%90%86"><span class="nav-number">9.3.</span> <span class="nav-text">A17.9.3　RoCEv2 拥塞管理</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#A17-9-4-RoCEv2-%E7%9A%84%E7%AD%89%E4%BB%B7%E5%A4%9A%E8%B7%AF%E5%BE%84%EF%BC%88ECMP%EF%BC%89"><span class="nav-number">9.4.</span> <span class="nav-text">A17.9.4　RoCEv2 的等价多路径（ECMP）</span></a></li></ol></li></ol></div>
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">zhangm</p>
+  <div class="site-description" itemprop="description">协议栈源码学习</div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">145</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+            <a href="/categories/">
+          
+        <span class="site-state-item-count">8</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+          
+        <span class="site-state-item-count">33</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+
+        
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">zhangm</span>
+</div>
+  <div class="powered-by">由 <a href="https://hexo.io/" class="theme-link" rel="noopener" target="_blank">Hexo</a> & <a href="https://muse.theme-next.org/" class="theme-link" rel="noopener" target="_blank">NexT.Muse</a> 强力驱动
+  </div>
+
+        
+<div class="busuanzi-count">
+  <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <span class="post-meta-item" id="busuanzi_container_site_uv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="总访客量">
+        <span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="总访问量">
+        <span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+</div>
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+<script src="/js/bookmark.js"></script>
+
+
+
+
+  
+
+
+
+
+  
+<script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+  
+
+
+<script>
+NexT.utils.loadComments(document.querySelector('#valine-comments'), () => {
+  NexT.utils.getScript('//unpkg.com/valine/dist/Valine.min.js', () => {
+    var GUEST = ['nick', 'mail', 'link'];
+    var guest = 'nick';
+    guest = guest.split(',').filter(item => {
+      return GUEST.includes(item);
+    });
+    new Valine({
+      el         : '#valine-comments',
+      verify     : false,
+      notify     : true,
+      appId      : '1c6PW2umhmoCGypfQhPNnfLk-gzGzoHsz',
+      appKey     : 'nbVvMAfQXEdOeKD1tmvI3qrQ',
+      placeholder: "畅所欲言!",
+      avatar     : 'mm',
+      meta       : guest,
+      pageSize   : '10' || 10,
+      visitor    : false,
+      lang       : 'zh-cn' || 'zh-cn',
+      path       : location.pathname,
+      recordIP   : false,
+      serverURLs : 'https://1c6pw2um.lc-cn-n1-shared.com'
+    });
+  }, window.Valine);
+});
+</script>
+
+</body>
+</html>
