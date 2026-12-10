@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 7.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+  </script>
+
+  <meta name="description" content="RDMA 系列第四篇。前三篇分别介绍了 RDMA 的基本原理、RoCEv2 传输协议，以及 PD、MR、QP、CQ、WQE、CQE 等资源对象。本文从系统架构的角度介绍 Linux 如何组织 RDMA 软件栈：用户态库、内核 RDMA 子系统、设备驱动和硬件之间是什么关系？控制面如何建立资源，数据面又如何绕过内核完成通信？ 本文以 Linux 6.6 的软件栈组织方式为参考，主要讨论硬件卸载型">
+<meta property="og:type" content="article">
+<meta property="og:title" content="RDMA入门（四）Linux RDMA软件栈">
+<meta property="og:url" content="https://asfdd3.github.io/2026/12/12/linux-rdma-stack/index.html">
+<meta property="og:site_name" content="日拱一卒">
+<meta property="og:description" content="RDMA 系列第四篇。前三篇分别介绍了 RDMA 的基本原理、RoCEv2 传输协议，以及 PD、MR、QP、CQ、WQE、CQE 等资源对象。本文从系统架构的角度介绍 Linux 如何组织 RDMA 软件栈：用户态库、内核 RDMA 子系统、设备驱动和硬件之间是什么关系？控制面如何建立资源，数据面又如何绕过内核完成通信？ 本文以 Linux 6.6 的软件栈组织方式为参考，主要讨论硬件卸载型">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/software-stack/01.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/software-stack/02.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/software-stack/03.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/software-stack/04.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/software-stack/05.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/software-stack/06.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/software-stack/07.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/software-stack/08.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/software-stack/09.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/software-stack/10.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/software-stack/11.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/software-stack/12.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/software-stack/13.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/software-stack/14.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/software-stack/15.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/software-stack/16.png">
+<meta property="article:published_time" content="2026-12-12T04:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-10T15:23:24.598Z">
+<meta property="article:author" content="zhangm">
+<meta property="article:tag" content="RDMA">
+<meta property="article:tag" content="Linux">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://asfdd3.github.io/images/rdma/software-stack/01.png">
+
+<link rel="canonical" href="https://asfdd3.github.io/2026/12/12/linux-rdma-stack/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+
+  <title>RDMA入门（四）Linux RDMA软件栈 | 日拱一卒</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">日拱一卒</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-about">
+
+    <a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a>
+
+  </li>
+        <li class="menu-item menu-item-categories">
+
+    <a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocapitalize="off"
+           placeholder="搜索..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div id="search-result">
+  <div id="no-result">
+    <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+  <a role="button" class="book-mark-link book-mark-link-fixed"></a>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post posts-expand">
+            
+
+    
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2026/12/12/linux-rdma-stack/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="zhangm">
+      <meta itemprop="description" content="协议栈源码学习">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="日拱一卒">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          RDMA入门（四）Linux RDMA软件栈
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">发表于</span>
+
+              <time title="创建时间：2026-12-12 12:00:00" itemprop="dateCreated datePublished" datetime="2026-12-12T12:00:00+08:00">2026-12-12</time>
+            </span>
+              <span class="post-meta-item">
+                <span class="post-meta-item-icon">
+                  <i class="far fa-calendar-check"></i>
+                </span>
+                <span class="post-meta-item-text">更新于</span>
+                <time title="修改时间：2026-12-10 23:23:24" itemprop="dateModified" datetime="2026-12-10T23:23:24+08:00">2026-12-10</time>
+              </span>
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-folder"></i>
+              </span>
+              <span class="post-meta-item-text">分类于</span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                  <a href="/categories/RDMA%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0/" itemprop="url" rel="index"><span itemprop="name">RDMA源码学习</span></a>
+                </span>
+            </span>
+
+          
+            <span class="post-meta-item" title="阅读次数" id="busuanzi_container_page_pv" style="display: none;">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-eye"></i>
+              </span>
+              <span class="post-meta-item-text">阅读次数：</span>
+              <span id="busuanzi_value_page_pv"></span>
+            </span>
+  
+  <span class="post-meta-item">
+    
+      <span class="post-meta-item-icon">
+        <i class="far fa-comment"></i>
+      </span>
+      <span class="post-meta-item-text">Valine：</span>
+    
+    <a title="valine" href="/2026/12/12/linux-rdma-stack/#valine-comments" itemprop="discussionUrl">
+      <span class="post-comments-count valine-comment-count" data-xid="/2026/12/12/linux-rdma-stack/" itemprop="commentCount"></span>
+    </a>
+  </span>
+  
+  
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <blockquote>
+<p>RDMA 系列第四篇。前三篇分别介绍了 RDMA 的基本原理、RoCEv2 传输协议，以及 PD、MR、QP、CQ、WQE、CQE 等资源对象。本文从系统架构的角度介绍 Linux 如何组织 RDMA 软件栈：用户态库、内核 RDMA 子系统、设备驱动和硬件之间是什么关系？控制面如何建立资源，数据面又如何绕过内核完成通信？</p>
+<p>本文以 Linux 6.6 的软件栈组织方式为参考，主要讨论硬件卸载型 RoCEv2 网卡，使用 hns_roce 和 mlx5 作为设备驱动示例。不展开具体函数的源码实现。</p>
+</blockquote>
+<h2 id="系列文章"><a href="#系列文章" class="headerlink" title="系列文章"></a>系列文章</h2><table>
+<thead>
+<tr>
+<th>篇章</th>
+<th>主题</th>
+<th>主要内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>第一篇</td>
+<td>什么是 RDMA</td>
+<td>设计思想、DMA、内核旁路与通信模型</td>
+</tr>
+<tr>
+<td>第二篇</td>
+<td>RoCEv2 协议详解</td>
+<td>报文格式、分包、PSN、ACK&#x2F;NAK 与可靠传输</td>
+</tr>
+<tr>
+<td>第三篇</td>
+<td>RDMA 基本元素详解</td>
+<td>PD、MR、QP、CQ、WQE、CQE、Doorbell</td>
+</tr>
+<tr>
+<td>第四篇（本文）</td>
+<td>Linux RDMA 软件栈架构详解</td>
+<td>用户态库、内核子系统、设备驱动、控制面与数据面</td>
+</tr>
+</tbody></table>
+<span id="more"></span>
+
+<h2 id="1-Linux-RDMA-软件栈的整体架构"><a href="#1-Linux-RDMA-软件栈的整体架构" class="headerlink" title="1. Linux RDMA 软件栈的整体架构"></a>1. Linux RDMA 软件栈的整体架构</h2><h3 id="1-1-为什么-RDMA-需要一套独立的软件栈？"><a href="#1-1-为什么-RDMA-需要一套独立的软件栈？" class="headerlink" title="1.1 为什么 RDMA 需要一套独立的软件栈？"></a>1.1 为什么 RDMA 需要一套独立的软件栈？</h3><p>传统 TCP&#x2F;IP 网络通信中，应用程序通过 Socket 接口向内核提交发送请求，内核协议栈负责连接状态维护、报文构造、路由查询、流量控制和可靠传输等工作，网卡驱动最终将发送描述符提交给硬件。</p>
+<p>硬件 RDMA 的设计方式不同。RDMA 网卡不仅负责 Ethernet 帧的收发和 DMA，还能够维护 QP 上下文、解析工作请求、执行传输协议、访问注册内存并生成完成通知。应用程序不需要将每一次 RDMA 操作都交给内核处理。</p>
+<p>但用户程序不能直接拥有整个 PCIe 设备的控制权限。设备初始化、内存注册、资源分配、访问权限控制、异常处理等工作仍需要内核参与。因此，Linux RDMA 软件栈必须同时解决两个问题：</p>
+<ul>
+<li>如何由内核安全地管理硬件资源，并向应用程序提供统一的编程接口？</li>
+<li>如何在资源已经建立的情况下，让用户态直接提交工作请求和获取完成结果？</li>
+</ul>
+<p>这两个问题分别对应 RDMA 的<strong>控制面（Control Plane）<strong>和</strong>数据面（Data Plane）</strong>。</p>
+<h3 id="1-2-整体架构图"><a href="#1-2-整体架构图" class="headerlink" title="1.2 整体架构图"></a>1.2 整体架构图</h3><p><img src="/images/rdma/software-stack/01.png" alt="1.2 整体架构图"></p>
+<p>图中的连线表示逻辑上的协作关系，而不是固定的函数调用链。例如，RoCE 的连接管理会使用 IB CM 机制，而 iWARP 使用自身的连接管理机制；图中将两者归纳在同一个位置。</p>
+<p>从上往下，可以将整个系统划分为五个层次。</p>
+<table>
+<thead>
+<tr>
+<th>层次</th>
+<th>典型组件</th>
+<th>主要职责</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>应用层</td>
+<td>MPI、UCX、NCCL 的网络组件、存储应用、自研程序</td>
+<td>定义业务通信模型，使用 RDMA 完成数据交换</td>
+</tr>
+<tr>
+<td>用户态库层</td>
+<td>libibverbs、librdmacm、设备 Provider</td>
+<td>统一编程接口、连接管理、设备专用队列操作</td>
+</tr>
+<tr>
+<td>用户态与内核接口层</td>
+<td>ib_uverbs、rdma_ucm、ib_umad</td>
+<td>将受控的用户请求交给内核，提供事件和资源映射接口</td>
+</tr>
+<tr>
+<td>内核公共层与驱动层</td>
+<td>ib_core、rdma_cm、ib_cm、hns_roce、mlx5_ib</td>
+<td>资源管理、地址解析、连接管理、硬件资源配置</td>
+</tr>
+<tr>
+<td>硬件层</td>
+<td>RDMA 网卡</td>
+<td>执行 WQE、DMA、传输协议、完成通知</td>
+</tr>
+</tbody></table>
+<p>这套分层架构使得应用程序面对的接口相对稳定，而不同厂商的硬件可以采用完全不同的内部实现。</p>
+<h2 id="2-用户态软件栈：rdma-core"><a href="#2-用户态软件栈：rdma-core" class="headerlink" title="2. 用户态软件栈：rdma-core"></a>2. 用户态软件栈：rdma-core</h2><h3 id="2-1-rdma-core-是什么？"><a href="#2-1-rdma-core-是什么？" class="headerlink" title="2.1 rdma-core 是什么？"></a>2.1 rdma-core 是什么？</h3><p>rdma-core 是 Linux RDMA 子系统配套的用户态开源项目，提供公共库、硬件相关的 Provider、设备管理工具、头文件和相关服务。它不是 Linux 内核中的 ib_core，也不是某一种 RDMA 协议的实现。</p>
+<p>可以将 rdma-core 理解为应用程序使用 Linux RDMA 能力的用户态基础设施。</p>
+<table>
+<thead>
+<tr>
+<th>组件</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>libibverbs</td>
+<td>设备无关的 Verbs 编程接口</td>
+</tr>
+<tr>
+<td>librdmacm</td>
+<td>RDMA 地址解析及连接管理接口</td>
+</tr>
+<tr>
+<td>libibumad</td>
+<td>用户态访问管理报文设备接口</td>
+</tr>
+<tr>
+<td>libibmad</td>
+<td>管理报文编码、解码及相关辅助操作</td>
+</tr>
+<tr>
+<td>providers&#x2F;</td>
+<td>不同 RDMA 设备的用户态实现</td>
+</tr>
+<tr>
+<td>ibv_devices、ibv_devinfo</td>
+<td>查询 Verbs 设备及其能力</td>
+</tr>
+<tr>
+<td>其他工具与服务</td>
+<td>根据构建、发行版和安装包提供相应管理功能</td>
+</tr>
+</tbody></table>
+<p>其中，普通 RDMA 应用程序最常接触的是 libibverbs 和 librdmacm。两者并不是相互替代的关系。</p>
+<h3 id="2-2-libibverbs：统一的-RDMA-编程接口"><a href="#2-2-libibverbs：统一的-RDMA-编程接口" class="headerlink" title="2.2 libibverbs：统一的 RDMA 编程接口"></a>2.2 libibverbs：统一的 RDMA 编程接口</h3><p>Verbs 描述了 RDMA 应用程序可以执行的操作，包括资源管理、工作请求提交以及完成结果获取。libibverbs 提供这些操作对应的 C 语言接口，并将设备无关的应用代码与设备相关的实现分离。</p>
+<table>
+<thead>
+<tr>
+<th>接口类别</th>
+<th>典型接口</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>设备访问</td>
+<td><code>ibv_get_device_list</code>、<code>ibv_open_device</code></td>
+<td>枚举、打开设备</td>
+</tr>
+<tr>
+<td>资源管理</td>
+<td><code>ibv_alloc_pd</code>、<code>ibv_reg_mr</code>、<code>ibv_create_cq</code>、<code>ibv_create_qp</code></td>
+<td>建立通信资源</td>
+</tr>
+<tr>
+<td>状态配置</td>
+<td><code>ibv_modify_qp</code></td>
+<td>修改 QP 状态及通信属性</td>
+</tr>
+<tr>
+<td>请求提交</td>
+<td><code>ibv_post_send</code>、<code>ibv_post_recv</code></td>
+<td>提交发送和接收工作请求</td>
+</tr>
+<tr>
+<td>完成处理</td>
+<td><code>ibv_poll_cq</code>、<code>ibv_req_notify_cq</code></td>
+<td>获取完成结果、申请通知</td>
+</tr>
+<tr>
+<td>异步事件</td>
+<td><code>ibv_get_async_event</code></td>
+<td>获取设备或资源异常等事件</td>
+</tr>
+</tbody></table>
+<p>这些接口的语义相对通用，但并不意味着所有设备支持完全相同的 QP 类型、操作码、内联长度和扩展功能。应用程序仍然需要查询设备能力。</p>
+<p>例如，应用程序调用 <code>ibv_post_send</code> 时，传入的是 Verbs 定义的 WR，而不是某款网卡的硬件 WQE 格式。将 WR 转换成设备能够识别的 WQE，属于设备 Provider 的职责。</p>
+<h3 id="2-3-Provider：为什么还需要用户态驱动？"><a href="#2-3-Provider：为什么还需要用户态驱动？" class="headerlink" title="2.3 Provider：为什么还需要用户态驱动？"></a>2.3 Provider：为什么还需要用户态驱动？</h3><p>不同厂商的 RDMA 网卡通常采用不同的硬件描述符布局、Doorbell 格式、CQE 格式和队列管理方式。如果 libibverbs 将这些实现全部写入公共代码，不仅维护困难，也无法方便地支持新设备。</p>
+<p>因此，rdma-core 将设备相关实现放在 Provider 层。</p>
+<p><img src="/images/rdma/software-stack/02.png" alt="2.3 Provider：为什么还需要用户态驱动？"></p>
+<p>当 libibverbs 打开一个 RDMA 设备时，会使用与该设备匹配的 Provider 建立用户态设备上下文。此后，应用程序仍然调用统一的 Verbs 接口，但设备专用操作由对应 Provider 执行。</p>
+<p>Provider 的典型职责包括：</p>
+<ul>
+<li>配合内核创建资源，并建立用户态队列对象。</li>
+<li>映射可供应用程序使用的 Doorbell 等设备资源。</li>
+<li>将 WR 编码为硬件定义的 WQE，更新队列索引。</li>
+<li>按设备规定的顺序通知硬件，保证描述符的可见性。</li>
+<li>解析硬件 CQE，转换为应用程序使用的 WC，并维护队列回收状态。</li>
+</ul>
+<p>例如，HNS Provider 与 hns_roce 内核驱动是一对协作组件；mlx5 Provider 与 mlx5_ib 内核驱动也是如此。二者通过设备 UAPI 约定资源创建参数、返回信息以及映射方式。</p>
+<p>这里的用户态驱动与 DPDK PMD 在直接操作队列方面有一定相似性，但常规硬件 Verbs 通常仍由 RDMA 内核驱动绑定设备、管理资源和保护边界，并不要求将 PCIe 网卡整体交给 VFIO。</p>
+<h2 id="3-内核入口层：用户态如何访问-RDMA-子系统？"><a href="#3-内核入口层：用户态如何访问-RDMA-子系统？" class="headerlink" title="3. 内核入口层：用户态如何访问 RDMA 子系统？"></a>3. 内核入口层：用户态如何访问 RDMA 子系统？</h2><h3 id="3-1-RDMA-字符设备"><a href="#3-1-RDMA-字符设备" class="headerlink" title="3.1 RDMA 字符设备"></a>3.1 RDMA 字符设备</h3><p>Linux 为用户态 RDMA 库提供字符设备接口。常见节点如下：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">/dev/infiniband/</span><br><span class="line">├── uverbs0</span><br><span class="line">├── uverbs1</span><br><span class="line">├── rdma_cm</span><br><span class="line">├── umad0</span><br><span class="line">└── issm0</span><br></pre></td></tr></table></figure>
+
+<p>具体节点是否存在，取决于内核配置、设备类型、驱动和模块加载情况。</p>
+<table>
+<thead>
+<tr>
+<th>设备节点</th>
+<th>主要内核组件</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/dev/infiniband/uverbsN</code></td>
+<td>ib_uverbs</td>
+<td>Verbs 资源管理、资源映射等</td>
+</tr>
+<tr>
+<td><code>/dev/infiniband/rdma_cm</code></td>
+<td>rdma_ucm</td>
+<td>用户态 RDMA CM 操作和事件</td>
+</tr>
+<tr>
+<td><code>/dev/infiniband/umadN</code></td>
+<td>ib_umad</td>
+<td>用户态管理报文访问</td>
+</tr>
+<tr>
+<td><code>/dev/infiniband/issmN</code></td>
+<td>ib_umad</td>
+<td>与 InfiniBand Subnet Manager 相关的端口访问控制</td>
+</tr>
+</tbody></table>
+<p><code>uverbs0</code> 不是一个 QP，也不等于 Ethernet 网口 <code>eth0</code>。它是与某个 RDMA 设备关联的用户态 Verbs 访问入口；设备编号与网络接口编号没有固定对应关系。</p>
+<h3 id="3-2-ib-uverbs：用户态-Verbs-的内核入口"><a href="#3-2-ib-uverbs：用户态-Verbs-的内核入口" class="headerlink" title="3.2 ib_uverbs：用户态 Verbs 的内核入口"></a>3.2 ib_uverbs：用户态 Verbs 的内核入口</h3><p>ib_uverbs 位于用户态 Verbs 与内核资源管理之间。应用程序申请 PD、MR、CQ、QP 等资源时，用户态库需要通过内核 UAPI 提交相应的管理请求。</p>
+<p>ib_uverbs 负责将用户请求转换为内核可识别的操作，并处理用户态对象句柄、参数校验、文件上下文、资源生命周期以及有关权限检查。具体设备资源最终由公共 RDMA 层和设备驱动共同建立。</p>
+<p>用户态与内核可以使用 ioctl、历史兼容的 write 命令接口以及 mmap 等机制。不同操作、内核版本和 Provider 可能采用不同路径，不能认为所有 Verbs 接口都对应一个固定的系统调用。</p>
+<p><img src="/images/rdma/software-stack/03.png" alt="3.2 ib_uverbs：用户态 Verbs 的内核入口"></p>
+<p>例如，创建 QP 时，用户态最终需要获得能够操作队列的对象；内核则需要保证该 QP 关联的 PD、CQ、队列内存和设备上下文合法，并将相应的硬件资源配置好。</p>
+<p>需要注意的是，ib_uverbs 是用户态访问 RDMA 资源的入口，而不是每一次数据发送必经的协议处理层。正常硬件卸载型用户态 Post Send 和 Poll CQ 不需要经过它。</p>
+<h3 id="3-3-rdma-ucm-和-ib-umad"><a href="#3-3-rdma-ucm-和-ib-umad" class="headerlink" title="3.3 rdma_ucm 和 ib_umad"></a>3.3 rdma_ucm 和 ib_umad</h3><p>rdma_ucm 是用户态 RDMA Connection Manager 的内核访问接口。它负责维护用户态连接管理对象，将连接管理请求转交给内核 rdma_cm，并将地址解析、连接建立、断开等事件传递给用户程序。</p>
+<p>ib_umad 则提供用户态访问 MAD（Management Datagram）的接口，主要用于管理和诊断等场景。普通 RoCEv2 应用发送 WRITE、READ 数据，并不需要先经过 ib_umad。</p>
+<p>这三个入口对应的是不同类型的业务，而不是一条从 ib_uverbs 到 rdma_ucm 再到 ib_umad 的串行路径。</p>
+<h2 id="4-内核公共层：ib-core-与-RDMA-核心子系统"><a href="#4-内核公共层：ib-core-与-RDMA-核心子系统" class="headerlink" title="4. 内核公共层：ib_core 与 RDMA 核心子系统"></a>4. 内核公共层：ib_core 与 RDMA 核心子系统</h2><h3 id="4-1-ib-core-的定位"><a href="#4-1-ib-core-的定位" class="headerlink" title="4.1 ib_core 的定位"></a>4.1 ib_core 的定位</h3><p>Linux 内核中的 ib_core 为不同 RDMA 设备和上层内核使用者提供公共基础设施。虽然名称来自 InfiniBand，但它同样服务于 RoCE、iWARP 等 RDMA 技术。</p>
+<p>ib_core 不需要了解每一种网卡的 WQE 位域或硬件表项格式，而是定义统一的设备模型、资源对象及操作接口。</p>
+<p><img src="/images/rdma/software-stack/04.png" alt="4.1 ib_core 的定位"></p>
+<p>ib_core 的职责主要包括：</p>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RDMA 设备模型</td>
+<td>注册、注销设备，描述端口和设备能力，支持设备发现</td>
+</tr>
+<tr>
+<td>Verbs 资源模型</td>
+<td>为 PD、MR、CQ、QP、SRQ 等建立统一的内核对象和操作语义</td>
+</tr>
+<tr>
+<td>公共资源管理</td>
+<td>资源引用关系、生命周期及相关内存管理基础设施</td>
+</tr>
+<tr>
+<td>端口与地址管理</td>
+<td>GID 缓存、RoCE GID 管理、地址解析等</td>
+</tr>
+<tr>
+<td>管理报文与公共服务</td>
+<td>MAD、SA 查询、多播等基础功能</td>
+</tr>
+<tr>
+<td>事件与可观测性</td>
+<td>设备事件、资源跟踪、计数器、sysfs、RDMA Netlink 等</td>
+</tr>
+</tbody></table>
+<p>例如，HNS 和 mlx5 都需要提供创建 CQ、注册 MR、修改 QP 等操作。但它们如何分配硬件编号、组织硬件上下文、向固件提交命令，则由各自驱动决定。</p>
+<p><code>ib_device</code> 描述一个 RDMA 设备，<code>ib_device_ops</code> 描述设备支持的操作。这里提及结构体名称是为了理解设备抽象，并不需要阅读其具体字段才能掌握软件栈架构。</p>
+<h3 id="4-2-内核模块与源码目录并不是一一对应的"><a href="#4-2-内核模块与源码目录并不是一一对应的" class="headerlink" title="4.2 内核模块与源码目录并不是一一对应的"></a>4.2 内核模块与源码目录并不是一一对应的</h3><p>阅读 Linux RDMA 资料时，经常会遇到 ib_mad、ib_cma、ib_sa、ib_cache 等名称。它们可能代表逻辑功能、历史模块名称或源文件，并不一定是当前内核中的独立 <code>.ko</code> 文件。</p>
+<p>以 Linux v6.6 主线的 <code>drivers/infiniband/core/Makefile</code> 为参考：</p>
+<table>
+<thead>
+<tr>
+<th>模块或逻辑组件</th>
+<th>v6.6 中的组织方式</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ib_core</td>
+<td>ib_core.o</td>
+<td>设备、Verbs、MAD、SA、GID、地址管理等公共基础设施</td>
+</tr>
+<tr>
+<td>ib_uverbs</td>
+<td>ib_uverbs.o</td>
+<td>用户态 Verbs 接口</td>
+</tr>
+<tr>
+<td>rdma_cm</td>
+<td>rdma_cm.o，主要实现文件为 cma.c</td>
+<td>通用 RDMA 连接管理</td>
+</tr>
+<tr>
+<td>rdma_ucm</td>
+<td>rdma_ucm.o，主要实现文件为 ucma.c</td>
+<td>用户态 CM 接口</td>
+</tr>
+<tr>
+<td>ib_cm</td>
+<td>ib_cm.o</td>
+<td>IB 风格的连接管理协议</td>
+</tr>
+<tr>
+<td>iw_cm</td>
+<td>iw_cm.o</td>
+<td>iWARP 连接管理</td>
+</tr>
+<tr>
+<td>ib_umad</td>
+<td>ib_umad.o</td>
+<td>用户态 MAD 接口</td>
+</tr>
+<tr>
+<td>MAD、SA、GID cache</td>
+<td>相关代码构建进 ib_core</td>
+<td>管理报文、路径与地址相关服务</td>
+</tr>
+</tbody></table>
+<p>表中的 <code>.o</code> 是 Kbuild 目标名称；配置为可加载模块时会形成相应 <code>.ko</code>，配置为内建时则不会作为独立加载模块出现。发行版也可能调整配置和实现。</p>
+<p>这一区分很重要：不能仅因为 <code>lsmod</code> 中没有 <code>ib_mad</code>，就认定当前内核不支持 MAD。</p>
+<h2 id="5-连接管理子系统：librdmacm、rdma-cm、ib-cm"><a href="#5-连接管理子系统：librdmacm、rdma-cm、ib-cm" class="headerlink" title="5. 连接管理子系统：librdmacm、rdma_cm、ib_cm"></a>5. 连接管理子系统：librdmacm、rdma_cm、ib_cm</h2><h3 id="5-1-为什么-Verbs-之外还需要-RDMA-CM？"><a href="#5-1-为什么-Verbs-之外还需要-RDMA-CM？" class="headerlink" title="5.1 为什么 Verbs 之外还需要 RDMA CM？"></a>5.1 为什么 Verbs 之外还需要 RDMA CM？</h3><p>第三篇介绍过，RC QP 进入可通信状态之前，需要知道远端 QPN、路径地址、PSN 等通信属性。创建 QP 本身并不会自动找到远端应用程序，也不会自动让两个 QP 建立通信关系。</p>
+<p>如果直接使用 Verbs，应用程序可以通过 TCP Socket 等带外通道交换必要参数，然后分别配置双方 QP。交换远端内存地址和 RKey 等业务信息，也由应用协议自行负责。</p>
+<p>对于希望通过类似客户端&#x2F;服务端模式建立 RDMA 通信的应用，Linux 还提供 RDMA Connection Manager（RDMA CM）。它为地址解析、路径建立、连接请求、连接接受及断开提供统一接口。</p>
+<h3 id="5-2-RDMA-CM-的分层关系"><a href="#5-2-RDMA-CM-的分层关系" class="headerlink" title="5.2 RDMA CM 的分层关系"></a>5.2 RDMA CM 的分层关系</h3><p><img src="/images/rdma/software-stack/05.png" alt="5.2 RDMA CM 的分层关系"></p>
+<table>
+<thead>
+<tr>
+<th>组件</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>librdmacm</td>
+<td>面向用户程序提供连接管理 API 和事件接口</td>
+</tr>
+<tr>
+<td>rdma_ucm</td>
+<td>用户态与内核 CM 之间的 UAPI 层</td>
+</tr>
+<tr>
+<td>rdma_cm</td>
+<td>统一的连接管理抽象，协调地址、路径和连接状态</td>
+</tr>
+<tr>
+<td>ib_cm</td>
+<td>支持 IB 风格的连接管理消息及状态机，供 IB&#x2F;RoCE 等使用</td>
+</tr>
+<tr>
+<td>iw_cm</td>
+<td>为 iWARP 设备提供相应的连接管理抽象</td>
+</tr>
+<tr>
+<td>MAD &#x2F; SA</td>
+<td>为适用的传输类型提供管理报文和路径查询等服务</td>
+</tr>
+</tbody></table>
+<p>这里需要特别区分 rdma_cm 和 ib_cm。前者负责抽象和协调，后者负责 IB 风格的具体 CM 机制。不同传输类型并不共享完全相同的建连协议。</p>
+<h3 id="5-3-使用-RDMA-CM-的典型通信过程"><a href="#5-3-使用-RDMA-CM-的典型通信过程" class="headerlink" title="5.3 使用 RDMA CM 的典型通信过程"></a>5.3 使用 RDMA CM 的典型通信过程</h3><p><img src="/images/rdma/software-stack/06.png" alt="5.3 使用 RDMA CM 的典型通信过程"></p>
+<p>图中省略了传输类型相关的中间消息及具体状态转换。实际应用可使用异步事件模式，也可以使用适当的同步辅助接口；QP 可以由 CM 辅助创建，也可以按所选接口要求单独管理。</p>
+<p>RDMA CM 可以协助将 QP 配置到通信状态，但不会自动为应用完成所有远端 MR 的注册、RKey 分发和缓冲区管理。应用仍然需要制定自身的业务协议。</p>
+<p>另外，RoCEv2 数据报文中的 UDP 4791 并不等于应用层 RDMA CM 的监听端口。监听服务地址与底层 RDMA 传输封装属于不同层次的概念。</p>
+<h3 id="5-4-RDMA-CM-是否必须使用？"><a href="#5-4-RDMA-CM-是否必须使用？" class="headerlink" title="5.4 RDMA CM 是否必须使用？"></a>5.4 RDMA CM 是否必须使用？</h3><p>不是。直接使用 libibverbs 并自行交换参数，可以完成 RC QP 的建连与数据传输。RDMA CM 是方便应用管理通信关系的一种公共机制，而不是所有 RDMA 操作必须经过的模块。</p>
+<p>使用 perftest 等工具时，也应区分其普通带外参数交换方式与启用 RDMA CM 的测试模式。</p>
+<h2 id="6-管理子系统：MAD、SA-与-GID"><a href="#6-管理子系统：MAD、SA-与-GID" class="headerlink" title="6. 管理子系统：MAD、SA 与 GID"></a>6. 管理子系统：MAD、SA 与 GID</h2><h3 id="6-1-MAD：管理报文机制"><a href="#6-1-MAD：管理报文机制" class="headerlink" title="6.1 MAD：管理报文机制"></a>6.1 MAD：管理报文机制</h3><p>MAD（Management Datagram）是 InfiniBand 架构定义的管理消息机制，用于设备、端口、子网、路径、连接等管理功能。Linux RDMA 核心层实现了相应的管理报文基础设施。</p>
+<p>传统 InfiniBand 中存在专用的管理 QP，例如 QP0 对应 SMI（Subnet Management Interface），QP1 对应 GSI（General Services Interface）。RoCE 并不需要像原生 InfiniBand Fabric 一样通过 IB 子网管理器分配 LID 和配置交换网络，但仍可使用适用的 GSI&#x2F;MAD 管理机制，例如 RoCE 的 IB CM 消息。</p>
+<p>这也解释了为什么 RoCE 网卡驱动中仍可能存在 GSI QP 或与 MAD 相关的实现：RoCE 使用 Ethernet&#x2F;IP 作为网络承载，并不意味着整个 IB 传输及管理体系都被删除。</p>
+<h3 id="6-2-SA-与-Subnet-Manager"><a href="#6-2-SA-与-Subnet-Manager" class="headerlink" title="6.2 SA 与 Subnet Manager"></a>6.2 SA 与 Subnet Manager</h3><p>原生 InfiniBand 网络中，Subnet Manager（SM）负责发现和配置 Fabric；Subnet Administrator（SA）提供路径记录等查询服务。Linux 中的 SA 相关组件允许上层访问这些服务。</p>
+<p>RoCE 网络依赖 Ethernet 交换和 IP 网络基础设施。RoCE 的路径及地址管理不能简单套用原生 InfiniBand 的 LID 分配和 SA 路径查询流程。部署纯 RoCEv2 网络通常不需要运行 OpenSM。</p>
+<h3 id="6-3-GID-管理与-Linux-网络设备"><a href="#6-3-GID-管理与-Linux-网络设备" class="headerlink" title="6.3 GID 管理与 Linux 网络设备"></a>6.3 GID 管理与 Linux 网络设备</h3><p>GID 是 RDMA 寻址体系中的标识。对于 RoCE，Linux 通常依据关联 Ethernet netdev 的 IP 地址、设备关系及支持的 GID 类型等信息维护 GID 表。</p>
+<p><img src="/images/rdma/software-stack/07.png" alt="6.3 GID 管理与 Linux 网络设备"></p>
+<p>应用程序可以查询 GID 表并选择本地 GID 索引；RDMA CM 也可以根据源、目的地址及路径解析结果协调选择。配置 QP 的路径属性时，需要让网卡获得正确的源地址、目的地址和下一跳链路信息。</p>
+<p>因此，虽然正常的硬件 RoCEv2 数据包不经过 Linux TCP&#x2F;IP 数据发送路径，但 RDMA 软件栈仍需要使用 Linux 网络子系统提供的地址、路由和邻居信息。相关网络状态变化也可能影响已建立的通信。</p>
+<h2 id="7-RDMA-设备驱动：连接通用软件栈与硬件"><a href="#7-RDMA-设备驱动：连接通用软件栈与硬件" class="headerlink" title="7. RDMA 设备驱动：连接通用软件栈与硬件"></a>7. RDMA 设备驱动：连接通用软件栈与硬件</h2><h3 id="7-1-内核-RDMA-驱动负责什么？"><a href="#7-1-内核-RDMA-驱动负责什么？" class="headerlink" title="7.1 内核 RDMA 驱动负责什么？"></a>7.1 内核 RDMA 驱动负责什么？</h3><p>内核 RDMA 驱动位于公共 RDMA 子系统与设备之间。它向上提供统一的设备操作，向下将这些操作转换成设备能够识别的命令、内存配置和硬件表项。</p>
+<p>以支持硬件卸载的 PCIe RDMA 网卡为例，驱动通常负责以下工作：</p>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>典型职责</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>设备初始化</td>
+<td>获取设备资源、查询能力、建立硬件管理通道</td>
+</tr>
+<tr>
+<td>资源配置</td>
+<td>分配 QP、CQ、MR 等所需硬件资源，维护硬件上下文</td>
+</tr>
+<tr>
+<td>内存管理</td>
+<td>与内核内存及 DMA 子系统协作，建立设备访问内存所需的映射</td>
+</tr>
+<tr>
+<td>用户态映射</td>
+<td>允许用户程序访问被授权的队列、Doorbell 等资源</td>
+</tr>
+<tr>
+<td>端口管理</td>
+<td>维护 RDMA 端口状态及与 Ethernet 网络设备的关联</td>
+</tr>
+<tr>
+<td>事件处理</td>
+<td>处理中断、完成事件、QP 异常、设备错误等</td>
+</tr>
+<tr>
+<td>生命周期管理</td>
+<td>销毁资源、设备重置、卸载以及异常清理</td>
+</tr>
+</tbody></table>
+<p>不同设备的资源组织方式存在差异。例如，HNS 驱动中的 HEM、MTR 等属于其硬件内存管理实现，不能将其视为所有 RDMA 网卡必须采用的公共机制。</p>
+<h3 id="7-2-Ethernet-驱动与-RDMA-驱动是什么关系？"><a href="#7-2-Ethernet-驱动与-RDMA-驱动是什么关系？" class="headerlink" title="7.2 Ethernet 驱动与 RDMA 驱动是什么关系？"></a>7.2 Ethernet 驱动与 RDMA 驱动是什么关系？</h3><p>一张支持 RoCEv2 的网卡可以同时提供普通 Ethernet 网络接口和 RDMA 设备。虽然两者可能共享 PCIe 功能、物理端口和部分硬件资源，但它们在 Linux 中呈现出不同的设备抽象。</p>
+<p><img src="/images/rdma/software-stack/08.png" alt="7.2 Ethernet 驱动与 RDMA 驱动是什么关系？"></p>
+<p>在 HNS3&#x2F;HNS RoCE 等设备上，Ethernet 与 RDMA 功能由相关驱动协同实现；mlx5 则具有 mlx5_core、mlx5_ib 等组件。具体如何绑定 PCIe 功能、使用辅助设备或共享管理接口，取决于厂商的驱动架构。</p>
+<p>通常可以使用 <code>ip link</code> 观察普通网络设备，使用 <code>rdma link</code> 观察 RDMA 设备及端口关系。二者并不一定是一对一的映射，尤其是在多端口、虚拟化、Bond 或独立 RDMA 设备等场景下。</p>
+<p>这里有一个容易误解的地方：RoCEv2 报文虽然具有 UDP&#x2F;IP 头部，但硬件卸载型 RoCE 数据通常并不是通过 Ethernet 驱动的普通 skb 发送队列提交的。RDMA 传输引擎可以直接根据 QP 上下文和 WQE 构造网络报文。</p>
+<h3 id="7-3-硬件与固件位于哪里？"><a href="#7-3-硬件与固件位于哪里？" class="headerlink" title="7.3 硬件与固件位于哪里？"></a>7.3 硬件与固件位于哪里？</h3><p>从软件栈边界来看，RDMA 内核驱动和用户态 Provider 都运行在主机 CPU 上。网卡内部则可能包含队列调度、DMA、地址转换、报文处理等硬件模块，以及承担设备管理和部分协议辅助工作的固件。</p>
+<p>主机通过设备支持的寄存器、Mailbox、管理命令队列等机制与硬件或固件交互。正常数据操作则主要通过已建立的工作队列、完成队列与 Doorbell 完成。</p>
+<p>不同网卡将哪些工作交给固定功能硬件、微码或设备内处理器，取决于设备设计，不能仅凭 Linux 软件层次推断其内部实现。</p>
+<h2 id="8-控制面：资源如何从应用程序建立到硬件？"><a href="#8-控制面：资源如何从应用程序建立到硬件？" class="headerlink" title="8. 控制面：资源如何从应用程序建立到硬件？"></a>8. 控制面：资源如何从应用程序建立到硬件？</h2><p>掌握了各模块的职责之后，可以将一次典型的 RDMA 通信准备过程串联起来。</p>
+<h3 id="8-1-从设备打开到连接建立"><a href="#8-1-从设备打开到连接建立" class="headerlink" title="8.1 从设备打开到连接建立"></a>8.1 从设备打开到连接建立</h3><p><img src="/images/rdma/software-stack/09.png" alt="8.1 从设备打开到连接建立"></p>
+<p>图中展示的是典型 Verbs 控制面流程。对于使用 RDMA CM 管理 QP 的应用，部分状态配置会由连接管理组件协调。资源创建的实际顺序、内存由用户态还是内核分配，以及硬件上下文何时配置，都可能因设备而不同。</p>
+<p>控制面具有几个共同特点：</p>
+<ul>
+<li>需要通过内核进行资源授权、合法性检查和生命周期管理。</li>
+<li>可能涉及内存固定、DMA 映射、硬件命令、固件响应等较重操作。</li>
+<li>资源通常可以在多次通信操作中复用，而不是每发送一条消息就重新创建。</li>
+</ul>
+<p>因此，RDMA 的低时延并不是说所有 API 都非常快。建立连接、注册大量内存以及创建大量 QP 仍可能产生显著成本。低时延主要体现在资源准备完成之后的稳定数据路径。</p>
+<h3 id="8-2-为什么需要内核参与内存注册和映射？"><a href="#8-2-为什么需要内核参与内存注册和映射？" class="headerlink" title="8.2 为什么需要内核参与内存注册和映射？"></a>8.2 为什么需要内核参与内存注册和映射？</h3><p>如果任意用户进程都可以在 WQE 中指定任意主机物理地址，网卡就可能访问不属于该进程的内存，破坏操作系统的隔离机制。</p>
+<p>因此，RDMA 内存注册本质上建立了受控的设备访问关系。典型普通 MR 会在软件栈中完成地址范围和权限检查、页固定以及 DMA 地址映射，再由设备驱动配置相应的硬件保护与地址转换资源。支持 ODP 等特性的设备也可以采用不同的按需映射方式。</p>
+<p>用户态能够直接访问的 Doorbell 页同样需要内核控制。内核负责决定哪些设备资源可以被映射给当前进程，用户态 Provider 使用这些已授权的映射操作相应队列。</p>
+<p><img src="/images/rdma/software-stack/10.png" alt="8.2 为什么需要内核参与内存注册和映射？"></p>
+<p>所以，Kernel Bypass 的前提并不是取消内核管理，而是由内核提前建立一个可以安全运行的数据面。</p>
+<h2 id="9-数据面：为什么-Post-Send-不需要进入内核？"><a href="#9-数据面：为什么-Post-Send-不需要进入内核？" class="headerlink" title="9. 数据面：为什么 Post Send 不需要进入内核？"></a>9. 数据面：为什么 Post Send 不需要进入内核？</h2><h3 id="9-1-控制面已经准备好了什么？"><a href="#9-1-控制面已经准备好了什么？" class="headerlink" title="9.1 控制面已经准备好了什么？"></a>9.1 控制面已经准备好了什么？</h3><p>当 PD、MR、CQ、QP 以及相关映射准备完成后，应用程序已经拥有操作通信资源所需的信息，硬件也已经知道如何定位相应的队列、检查内存权限和生成完成通知。</p>
+<p>此时，如果每次发送仍需要进入内核检查相同的资源关系，不仅会增加系统调用开销，也会增加调度、缓存和数据处理成本。</p>
+<p>硬件卸载型 RDMA 的关键设计就是将这种重复性操作交给用户态 Provider 和网卡执行。</p>
+<h3 id="9-2-发送方向的数据面"><a href="#9-2-发送方向的数据面" class="headerlink" title="9.2 发送方向的数据面"></a>9.2 发送方向的数据面</h3><p><img src="/images/rdma/software-stack/11.png" alt="9.2 发送方向的数据面"></p>
+<p>该过程中的主要软件组件是 libibverbs 与设备 Provider，而不是 ib_uverbs、ib_core 和内核 RDMA 驱动。正常用户态硬件队列上的 <code>ibv_post_send</code> 是库函数调用，不等同于 Linux Socket 的 <code>send</code> 系统调用。</p>
+<p>对于 Inline、Direct WQE 等机制，设备可能采用不同的数据和描述符提交方式，但不会改变控制面预先建立资源、正常数据面直接操作队列这一总体架构。</p>
+<h3 id="9-3-接收方向的数据面"><a href="#9-3-接收方向的数据面" class="headerlink" title="9.3 接收方向的数据面"></a>9.3 接收方向的数据面</h3><p>对于 SEND&#x2F;RECV 操作，接收端需要提前准备接收缓冲区。用户态 Provider 根据应用提交的 Recv WR 填写 RQ，并按设备要求通知硬件。报文到达之后，硬件根据 QP 与 RQ 状态找到接收缓冲区，将数据 DMA 写入其中，并生成相应的接收完成。</p>
+<p><img src="/images/rdma/software-stack/12.png" alt="9.3 接收方向的数据面"></p>
+<p>而普通 RDMA WRITE、READ 的远端数据访问不依赖远端应用预先提交与该操作一一对应的 Recv WR。WRITE WITH IMM 则具有接收通知及接收资源消耗的特殊语义，具体机制见第二、三篇。</p>
+<h3 id="9-4-控制面与数据面对比"><a href="#9-4-控制面与数据面对比" class="headerlink" title="9.4 控制面与数据面对比"></a>9.4 控制面与数据面对比</h3><table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>控制面</th>
+<th>正常用户态硬件数据面</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>主要任务</td>
+<td>创建、配置、销毁通信资源</td>
+<td>提交工作请求、传输数据、获取完成</td>
+</tr>
+<tr>
+<td>主要软件</td>
+<td>libibverbs、ib_uverbs、ib_core、设备驱动、RDMA CM 等</td>
+<td>libibverbs、Provider</td>
+</tr>
+<tr>
+<td>是否通常进入内核</td>
+<td>是</td>
+<td>不需要为每个 WR 或轮询进入内核</td>
+</tr>
+<tr>
+<td>典型操作</td>
+<td>注册 MR、创建 QP、修改 QP</td>
+<td>Post Send、Post Recv、Poll CQ</td>
+</tr>
+<tr>
+<td>硬件交互</td>
+<td>配置资源、设备管理命令</td>
+<td>WQE、CQE、Doorbell、DMA</td>
+</tr>
+<tr>
+<td>执行频率</td>
+<td>相对低频，资源可长期复用</td>
+<td>高频，随通信负载变化</td>
+</tr>
+</tbody></table>
+<p>需要强调的是，Kernel Bypass 并不代表进程完全不使用系统调用，也不意味着所有 RDMA 实现都具有同样的数据路径。事件等待、异常处理、按需分页、软件 RDMA 以及内核态 RDMA 使用者均可能涉及内核。</p>
+<h2 id="10-事件与完成通知：为什么内核仍然重要？"><a href="#10-事件与完成通知：为什么内核仍然重要？" class="headerlink" title="10. 事件与完成通知：为什么内核仍然重要？"></a>10. 事件与完成通知：为什么内核仍然重要？</h2><p>RDMA 软件栈不仅需要负责正常的数据传输，还需要处理各种异步事件。实际使用中，容易将 CQE、完成事件、异步事件以及连接管理事件混为一谈。</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>含义</th>
+<th>用户态典型接口</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>WC（来自 CQE）</td>
+<td>一个工作请求的完成结果</td>
+<td><code>ibv_poll_cq</code></td>
+</tr>
+<tr>
+<td>CQ completion event</td>
+<td>某个 CQ 有需处理的完成通知</td>
+<td><code>ibv_get_cq_event</code></td>
+</tr>
+<tr>
+<td>Verbs async event</td>
+<td>设备、端口、QP、CQ 等异步状态或异常</td>
+<td><code>ibv_get_async_event</code></td>
+</tr>
+<tr>
+<td>RDMA CM event</td>
+<td>地址解析、连接请求、建连及断开等事件</td>
+<td><code>rdma_get_cm_event</code></td>
+</tr>
+</tbody></table>
+<p>CQ completion event 不是 CQE。它的作用主要是通知应用程序某个完成队列需要处理，应用仍要通过 Poll CQ 获取具体的 WC。一个事件可能对应多个完成，事件数量也不一定等于 CQE 数量。</p>
+<p>以支持硬件完成事件的设备为例，可以概括为：</p>
+<p><img src="/images/rdma/software-stack/13.png" alt="10. 事件与完成通知：为什么内核仍然重要？"></p>
+<p>低时延业务通常采用忙轮询直接检查 CQ，以减少中断和调度开销；对 CPU 利用率更敏感的业务可以采用完成事件等待，或结合轮询和事件模式。使用事件模式需要遵守 CQ 通知申请和确认等接口约定。</p>
+<p>这说明 RDMA 软件栈不是单纯的全用户态架构。内核虽然不参与常规的逐请求数据处理，却依然是资源管理、事件处理和设备恢复的重要组成部分。</p>
+<h2 id="11-用户态-RDMA、内核态-RDMA-与软件-RDMA"><a href="#11-用户态-RDMA、内核态-RDMA-与软件-RDMA" class="headerlink" title="11. 用户态 RDMA、内核态 RDMA 与软件 RDMA"></a>11. 用户态 RDMA、内核态 RDMA 与软件 RDMA</h2><h3 id="11-1-内核态-RDMA-使用者"><a href="#11-1-内核态-RDMA-使用者" class="headerlink" title="11.1 内核态 RDMA 使用者"></a>11.1 内核态 RDMA 使用者</h3><p>RDMA 并不只能由用户态应用程序使用。Linux 内核也可以通过 RDMA 公共接口创建资源和执行通信，例如 NVMe over Fabrics 的 RDMA transport、NFS&#x2F;RDMA（RPC over RDMA）以及 iSER 等组件。</p>
+<p><img src="/images/rdma/software-stack/14.png" alt="11.1 内核态 RDMA 使用者"></p>
+<p>内核使用者本身就运行在内核空间，因此不需要借助 libibverbs 或 ib_uverbs 才能访问 RDMA 设备。它们通常通过内核 Verbs API 和设备驱动提交工作请求。</p>
+<p>这种模式同样可以利用硬件 DMA 和 RDMA 协议卸载，但与用户态 Kernel Bypass 的概念不同：请求来自内核，而不是由用户进程直接向硬件提交。</p>
+<h3 id="11-2-软件-RDMA：RXE-和-SIW"><a href="#11-2-软件-RDMA：RXE-和-SIW" class="headerlink" title="11.2 软件 RDMA：RXE 和 SIW"></a>11.2 软件 RDMA：RXE 和 SIW</h3><p>Linux 还支持不依赖专用 RDMA 网卡的 Software RDMA，例如：</p>
+<ul>
+<li>RXE（Soft-RoCE）：通过软件实现 RoCEv2 相关传输功能。</li>
+<li>SIW（Soft-iWARP）：通过软件实现基于 TCP 的 iWARP 相关功能。</li>
+</ul>
+<p><img src="/images/rdma/software-stack/15.png" alt="11.2 软件 RDMA：RXE 和 SIW"></p>
+<p>此图聚焦数据面的实现差异，省略了两者各自的资源管理路径。软件 RDMA 仍可以提供 Verbs 语义，便于开发、测试与学习，但其协议处理、数据搬运和队列执行由软件及普通网络路径参与，不应期待具备硬件 RDMA 完全相同的 CPU 开销和时延。</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>主要执行位置</th>
+<th>是否具有硬件 RDMA 卸载</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>用户态硬件 RDMA</td>
+<td>用户态 Provider + RDMA 网卡</td>
+<td>是</td>
+</tr>
+<tr>
+<td>内核态硬件 RDMA</td>
+<td>内核 RDMA 使用者及驱动 + RDMA 网卡</td>
+<td>是</td>
+</tr>
+<tr>
+<td>软件 RDMA</td>
+<td>软件 Provider、内核软件传输实现、普通网卡</td>
+<td>不依赖专用 RDMA 硬件卸载</td>
+</tr>
+</tbody></table>
+<h2 id="12-如何在-Linux-系统上观察这套架构？"><a href="#12-如何在-Linux-系统上观察这套架构？" class="headerlink" title="12. 如何在 Linux 系统上观察这套架构？"></a>12. 如何在 Linux 系统上观察这套架构？</h2><p>前面介绍的是逻辑架构。在实际 Linux 环境中，可以通过下列只读命令观察不同层次的组件。这不是完整的故障排查教程，也不要求阅读任何源码。</p>
+<h3 id="12-1-查看-RDMA-设备、端口及关联网络接口"><a href="#12-1-查看-RDMA-设备、端口及关联网络接口" class="headerlink" title="12.1 查看 RDMA 设备、端口及关联网络接口"></a>12.1 查看 RDMA 设备、端口及关联网络接口</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">rdma dev show</span><br><span class="line">rdma <span class="built_in">link</span> show</span><br><span class="line">ibv_devices</span><br><span class="line">ibv_devinfo</span><br><span class="line">ip <span class="built_in">link</span> show</span><br></pre></td></tr></table></figure>
+
+<p><code>rdma</code> 通常来自 iproute2；<code>ibv_devices</code> 和 <code>ibv_devinfo</code> 属于 Verbs 用户态工具，具体安装包名称取决于发行版。</p>
+<p><code>rdma dev show</code> 关注内核 RDMA 设备，<code>rdma link show</code> 关注端口及其关联网络接口，<code>ibv_devinfo</code> 则从 Verbs 使用者的角度展示设备能力。即使内核能看到设备，用户态缺少正确的 Provider 或访问权限时，也可能无法正常使用 Verbs。</p>
+<h3 id="12-2-查看内核模块和用户态入口"><a href="#12-2-查看内核模块和用户态入口" class="headerlink" title="12.2 查看内核模块和用户态入口"></a>12.2 查看内核模块和用户态入口</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">lsmod | grep -E <span class="string">&#x27;ib_core|ib_uverbs|rdma_cm|rdma_ucm|ib_cm|iw_cm|ib_umad|hns_roce|mlx5_ib|rdma_rxe|siw&#x27;</span></span><br><span class="line"><span class="built_in">ls</span> -l /dev/infiniband/</span><br><span class="line"><span class="built_in">ls</span> /sys/class/infiniband/</span><br><span class="line"><span class="built_in">ls</span> /sys/class/infiniband_verbs/</span><br><span class="line">ldconfig -p | grep -E <span class="string">&#x27;libibverbs|librdmacm&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p>注意，内建到内核中的组件不会显示在 <code>lsmod</code> 中；<code>ldconfig -p</code> 也不代表已经加载了所有对应 Provider。设备是否可用仍需结合实际设备查询结果判断。</p>
+<h3 id="12-3-查看资源与统计信息"><a href="#12-3-查看资源与统计信息" class="headerlink" title="12.3 查看资源与统计信息"></a>12.3 查看资源与统计信息</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">rdma resource show</span><br><span class="line">rdma resource show qp</span><br><span class="line">rdma resource show cq</span><br><span class="line">rdma resource show mr</span><br><span class="line">rdma statistic show</span><br></pre></td></tr></table></figure>
+
+<p>这些管理命令通过 RDMA Netlink 等接口访问内核跟踪的设备与资源信息，并不是通过逐个轮询应用的 CQ 获取数据。输出范围取决于内核、iproute2、权限及设备的支持能力。</p>
+<p>如果希望将软件栈与代码仓库中的目录对应起来，可以参考下表，但没有必要在理解整体架构之前就深入每个目录的函数实现。</p>
+<table>
+<thead>
+<tr>
+<th>所属项目</th>
+<th>目录</th>
+<th>对应功能</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>rdma-core</td>
+<td><code>libibverbs/</code></td>
+<td>公共 Verbs 用户态库</td>
+</tr>
+<tr>
+<td>rdma-core</td>
+<td><code>librdmacm/</code></td>
+<td>用户态连接管理库</td>
+</tr>
+<tr>
+<td>rdma-core</td>
+<td><code>providers/</code></td>
+<td>设备专用 Provider</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td><code>drivers/infiniband/core/</code></td>
+<td>内核 RDMA 公共层及用户态接口</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td><code>drivers/infiniband/hw/</code></td>
+<td>硬件 RDMA 驱动</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td><code>drivers/infiniband/sw/</code></td>
+<td>软件 RDMA 实现</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td><code>include/rdma/</code></td>
+<td>内核 RDMA 公共接口和对象定义</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td><code>include/uapi/rdma/</code></td>
+<td>用户态与内核的 RDMA UAPI 定义</td>
+</tr>
+</tbody></table>
+<h2 id="13-总结：如何理解整个-Linux-RDMA-软件栈？"><a href="#13-总结：如何理解整个-Linux-RDMA-软件栈？" class="headerlink" title="13. 总结：如何理解整个 Linux RDMA 软件栈？"></a>13. 总结：如何理解整个 Linux RDMA 软件栈？</h2><p>Linux RDMA 软件栈的核心不是一条类似 TCP&#x2F;IP 协议栈的逐层报文处理链，而是一套由公共接口、内核资源管理、设备专用实现和硬件数据面共同构成的体系。</p>
+<p><img src="/images/rdma/software-stack/16.png" alt="13. 总结：如何理解整个 Linux RDMA 软件栈？"></p>
+<p>理解这套架构，可以抓住以下几个关键点：</p>
+<ol>
+<li><strong>rdma-core 是用户态项目，ib_core 是 Linux 内核公共 RDMA 组件。</strong> 两者名字相近，但位于不同的层次。</li>
+<li><strong>libibverbs 提供统一接口，Provider 负责设备相关的用户态实现。</strong> 应用程序不需要直接了解硬件 WQE 和 CQE 的格式。</li>
+<li><strong>ib_uverbs 是用户态 Verbs 的内核入口，RDMA 设备驱动负责建立具体的设备资源。</strong> 内核承担资源授权、管理及回收等职责。</li>
+<li><strong>RDMA CM 是连接管理组件，而不是数据传输必经层。</strong> 应用也可以通过自己的方式交换参数并建立 QP 通信关系。</li>
+<li><strong>普通硬件 RDMA 的用户态数据面绕过内核，但控制面和异常事件仍依赖内核。</strong> 低时延来源于预先建立资源之后高效复用的队列操作和硬件卸载。</li>
+<li><strong>RoCEv2 数据面与 Linux 普通 TCP&#x2F;IP 数据面不同，但 RoCE 的地址、路由、邻居与设备状态仍和网络子系统密切相关。</strong></li>
+</ol>
+<p>至此，四篇文章从 RDMA 的设计思想出发，经过 RoCEv2 的线上协议，再到主机侧的通信资源，最终落到了 Linux 软件栈架构上。</p>
+<p>第一篇回答为什么需要 RDMA，第二篇回答数据在线上如何传输，第三篇回答主机和网卡通过哪些资源协作，第四篇回答操作系统如何将这些能力组织起来并交给应用程序使用。掌握这四个层次后，再阅读具体厂商的 RDMA 驱动、分析性能瓶颈或学习拥塞控制机制，就有了清晰的系统框架。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ol>
+<li><a target="_blank" rel="noopener" href="https://github.com/linux-rdma/rdma-core">Linux RDMA 项目：rdma-core</a> —— 用户态库、Provider、设备节点及工具的总体说明。</li>
+<li><a target="_blank" rel="noopener" href="https://docs.kernel.org/5.15/infiniband/user_verbs.html">Linux Kernel Documentation: Userspace verbs access</a> —— 用户态 Verbs 访问与内核接口的基本设计；该链接为 5.15 版文档，用于理解通用架构。</li>
+<li><a target="_blank" rel="noopener" href="https://www.kernel.org/doc/html/next/driver-api/infiniband.html">Linux Kernel Documentation: InfiniBand and Remote DMA (RDMA) Interfaces</a> —— 内核 RDMA 设备注册和通用接口说明；next 版本具体接口可能与 v6.6 不同。</li>
+<li><a target="_blank" rel="noopener" href="https://github.com/torvalds/linux/blob/v6.6/drivers/infiniband/core/Makefile">Linux v6.6 RDMA core Makefile</a> —— 核对 ib_core、ib_uverbs、rdma_cm、rdma_ucm、ib_cm、iw_cm、ib_umad 的模块组织。</li>
+<li><a target="_blank" rel="noopener" href="https://github.com/linux-rdma/rdma-core/blob/master/Documentation/libibverbs.md">rdma-core: libibverbs documentation</a> —— Verbs 用户态环境与设备接口。</li>
+<li><a target="_blank" rel="noopener" href="https://man7.org/linux/man-pages/man7/rdma_cm.7.html">rdma_cm(7) — Linux manual page</a> —— RDMA CM 的使用模型与连接建立流程。</li>
+<li><a target="_blank" rel="noopener" href="https://github.com/torvalds/linux/tree/v6.6/drivers/infiniband">Linux v6.6 RDMA subsystem</a> —— 硬件驱动、软件 RDMA 与公共子系统目录参考。</li>
+</ol>
+<blockquote>
+<p>本文的架构图为逻辑示意图，不代表固定函数调用链或设备内部的物理结构。命令为通用观察示例，未在特定 RDMA 网卡上运行验证；具体输出与设备、发行版和软件版本有关。</p>
+</blockquote>
+
+    </div>
+
+    
+    
+    
+
+      <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/RDMA/" rel="tag"># RDMA</a>
+              <a href="/tags/Linux/" rel="tag"># Linux</a>
+          </div>
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/2026/12/11/rdma-elements/" rel="prev" title="RDMA入门（三）RDMA基本元素">
+      <i class="fa fa-chevron-left"></i> RDMA入门（三）RDMA基本元素
+    </a></div>
+      <div class="post-nav-item"></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+
+
+          </div>
+          
+    <div class="comments" id="valine-comments"></div>
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%B3%BB%E5%88%97%E6%96%87%E7%AB%A0"><span class="nav-number">1.</span> <span class="nav-text">系列文章</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#1-Linux-RDMA-%E8%BD%AF%E4%BB%B6%E6%A0%88%E7%9A%84%E6%95%B4%E4%BD%93%E6%9E%B6%E6%9E%84"><span class="nav-number">2.</span> <span class="nav-text">1. Linux RDMA 软件栈的整体架构</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-1-%E4%B8%BA%E4%BB%80%E4%B9%88-RDMA-%E9%9C%80%E8%A6%81%E4%B8%80%E5%A5%97%E7%8B%AC%E7%AB%8B%E7%9A%84%E8%BD%AF%E4%BB%B6%E6%A0%88%EF%BC%9F"><span class="nav-number">2.1.</span> <span class="nav-text">1.1 为什么 RDMA 需要一套独立的软件栈？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#1-2-%E6%95%B4%E4%BD%93%E6%9E%B6%E6%9E%84%E5%9B%BE"><span class="nav-number">2.2.</span> <span class="nav-text">1.2 整体架构图</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#2-%E7%94%A8%E6%88%B7%E6%80%81%E8%BD%AF%E4%BB%B6%E6%A0%88%EF%BC%9Ardma-core"><span class="nav-number">3.</span> <span class="nav-text">2. 用户态软件栈：rdma-core</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#2-1-rdma-core-%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="nav-number">3.1.</span> <span class="nav-text">2.1 rdma-core 是什么？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-2-libibverbs%EF%BC%9A%E7%BB%9F%E4%B8%80%E7%9A%84-RDMA-%E7%BC%96%E7%A8%8B%E6%8E%A5%E5%8F%A3"><span class="nav-number">3.2.</span> <span class="nav-text">2.2 libibverbs：统一的 RDMA 编程接口</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-3-Provider%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BF%98%E9%9C%80%E8%A6%81%E7%94%A8%E6%88%B7%E6%80%81%E9%A9%B1%E5%8A%A8%EF%BC%9F"><span class="nav-number">3.3.</span> <span class="nav-text">2.3 Provider：为什么还需要用户态驱动？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#3-%E5%86%85%E6%A0%B8%E5%85%A5%E5%8F%A3%E5%B1%82%EF%BC%9A%E7%94%A8%E6%88%B7%E6%80%81%E5%A6%82%E4%BD%95%E8%AE%BF%E9%97%AE-RDMA-%E5%AD%90%E7%B3%BB%E7%BB%9F%EF%BC%9F"><span class="nav-number">4.</span> <span class="nav-text">3. 内核入口层：用户态如何访问 RDMA 子系统？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#3-1-RDMA-%E5%AD%97%E7%AC%A6%E8%AE%BE%E5%A4%87"><span class="nav-number">4.1.</span> <span class="nav-text">3.1 RDMA 字符设备</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-2-ib-uverbs%EF%BC%9A%E7%94%A8%E6%88%B7%E6%80%81-Verbs-%E7%9A%84%E5%86%85%E6%A0%B8%E5%85%A5%E5%8F%A3"><span class="nav-number">4.2.</span> <span class="nav-text">3.2 ib_uverbs：用户态 Verbs 的内核入口</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-3-rdma-ucm-%E5%92%8C-ib-umad"><span class="nav-number">4.3.</span> <span class="nav-text">3.3 rdma_ucm 和 ib_umad</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#4-%E5%86%85%E6%A0%B8%E5%85%AC%E5%85%B1%E5%B1%82%EF%BC%9Aib-core-%E4%B8%8E-RDMA-%E6%A0%B8%E5%BF%83%E5%AD%90%E7%B3%BB%E7%BB%9F"><span class="nav-number">5.</span> <span class="nav-text">4. 内核公共层：ib_core 与 RDMA 核心子系统</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#4-1-ib-core-%E7%9A%84%E5%AE%9A%E4%BD%8D"><span class="nav-number">5.1.</span> <span class="nav-text">4.1 ib_core 的定位</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-2-%E5%86%85%E6%A0%B8%E6%A8%A1%E5%9D%97%E4%B8%8E%E6%BA%90%E7%A0%81%E7%9B%AE%E5%BD%95%E5%B9%B6%E4%B8%8D%E6%98%AF%E4%B8%80%E4%B8%80%E5%AF%B9%E5%BA%94%E7%9A%84"><span class="nav-number">5.2.</span> <span class="nav-text">4.2 内核模块与源码目录并不是一一对应的</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#5-%E8%BF%9E%E6%8E%A5%E7%AE%A1%E7%90%86%E5%AD%90%E7%B3%BB%E7%BB%9F%EF%BC%9Alibrdmacm%E3%80%81rdma-cm%E3%80%81ib-cm"><span class="nav-number">6.</span> <span class="nav-text">5. 连接管理子系统：librdmacm、rdma_cm、ib_cm</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#5-1-%E4%B8%BA%E4%BB%80%E4%B9%88-Verbs-%E4%B9%8B%E5%A4%96%E8%BF%98%E9%9C%80%E8%A6%81-RDMA-CM%EF%BC%9F"><span class="nav-number">6.1.</span> <span class="nav-text">5.1 为什么 Verbs 之外还需要 RDMA CM？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-2-RDMA-CM-%E7%9A%84%E5%88%86%E5%B1%82%E5%85%B3%E7%B3%BB"><span class="nav-number">6.2.</span> <span class="nav-text">5.2 RDMA CM 的分层关系</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-3-%E4%BD%BF%E7%94%A8-RDMA-CM-%E7%9A%84%E5%85%B8%E5%9E%8B%E9%80%9A%E4%BF%A1%E8%BF%87%E7%A8%8B"><span class="nav-number">6.3.</span> <span class="nav-text">5.3 使用 RDMA CM 的典型通信过程</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-4-RDMA-CM-%E6%98%AF%E5%90%A6%E5%BF%85%E9%A1%BB%E4%BD%BF%E7%94%A8%EF%BC%9F"><span class="nav-number">6.4.</span> <span class="nav-text">5.4 RDMA CM 是否必须使用？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#6-%E7%AE%A1%E7%90%86%E5%AD%90%E7%B3%BB%E7%BB%9F%EF%BC%9AMAD%E3%80%81SA-%E4%B8%8E-GID"><span class="nav-number">7.</span> <span class="nav-text">6. 管理子系统：MAD、SA 与 GID</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#6-1-MAD%EF%BC%9A%E7%AE%A1%E7%90%86%E6%8A%A5%E6%96%87%E6%9C%BA%E5%88%B6"><span class="nav-number">7.1.</span> <span class="nav-text">6.1 MAD：管理报文机制</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-2-SA-%E4%B8%8E-Subnet-Manager"><span class="nav-number">7.2.</span> <span class="nav-text">6.2 SA 与 Subnet Manager</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-3-GID-%E7%AE%A1%E7%90%86%E4%B8%8E-Linux-%E7%BD%91%E7%BB%9C%E8%AE%BE%E5%A4%87"><span class="nav-number">7.3.</span> <span class="nav-text">6.3 GID 管理与 Linux 网络设备</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#7-RDMA-%E8%AE%BE%E5%A4%87%E9%A9%B1%E5%8A%A8%EF%BC%9A%E8%BF%9E%E6%8E%A5%E9%80%9A%E7%94%A8%E8%BD%AF%E4%BB%B6%E6%A0%88%E4%B8%8E%E7%A1%AC%E4%BB%B6"><span class="nav-number">8.</span> <span class="nav-text">7. RDMA 设备驱动：连接通用软件栈与硬件</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#7-1-%E5%86%85%E6%A0%B8-RDMA-%E9%A9%B1%E5%8A%A8%E8%B4%9F%E8%B4%A3%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="nav-number">8.1.</span> <span class="nav-text">7.1 内核 RDMA 驱动负责什么？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#7-2-Ethernet-%E9%A9%B1%E5%8A%A8%E4%B8%8E-RDMA-%E9%A9%B1%E5%8A%A8%E6%98%AF%E4%BB%80%E4%B9%88%E5%85%B3%E7%B3%BB%EF%BC%9F"><span class="nav-number">8.2.</span> <span class="nav-text">7.2 Ethernet 驱动与 RDMA 驱动是什么关系？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#7-3-%E7%A1%AC%E4%BB%B6%E4%B8%8E%E5%9B%BA%E4%BB%B6%E4%BD%8D%E4%BA%8E%E5%93%AA%E9%87%8C%EF%BC%9F"><span class="nav-number">8.3.</span> <span class="nav-text">7.3 硬件与固件位于哪里？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#8-%E6%8E%A7%E5%88%B6%E9%9D%A2%EF%BC%9A%E8%B5%84%E6%BA%90%E5%A6%82%E4%BD%95%E4%BB%8E%E5%BA%94%E7%94%A8%E7%A8%8B%E5%BA%8F%E5%BB%BA%E7%AB%8B%E5%88%B0%E7%A1%AC%E4%BB%B6%EF%BC%9F"><span class="nav-number">9.</span> <span class="nav-text">8. 控制面：资源如何从应用程序建立到硬件？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#8-1-%E4%BB%8E%E8%AE%BE%E5%A4%87%E6%89%93%E5%BC%80%E5%88%B0%E8%BF%9E%E6%8E%A5%E5%BB%BA%E7%AB%8B"><span class="nav-number">9.1.</span> <span class="nav-text">8.1 从设备打开到连接建立</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#8-2-%E4%B8%BA%E4%BB%80%E4%B9%88%E9%9C%80%E8%A6%81%E5%86%85%E6%A0%B8%E5%8F%82%E4%B8%8E%E5%86%85%E5%AD%98%E6%B3%A8%E5%86%8C%E5%92%8C%E6%98%A0%E5%B0%84%EF%BC%9F"><span class="nav-number">9.2.</span> <span class="nav-text">8.2 为什么需要内核参与内存注册和映射？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#9-%E6%95%B0%E6%8D%AE%E9%9D%A2%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88-Post-Send-%E4%B8%8D%E9%9C%80%E8%A6%81%E8%BF%9B%E5%85%A5%E5%86%85%E6%A0%B8%EF%BC%9F"><span class="nav-number">10.</span> <span class="nav-text">9. 数据面：为什么 Post Send 不需要进入内核？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#9-1-%E6%8E%A7%E5%88%B6%E9%9D%A2%E5%B7%B2%E7%BB%8F%E5%87%86%E5%A4%87%E5%A5%BD%E4%BA%86%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="nav-number">10.1.</span> <span class="nav-text">9.1 控制面已经准备好了什么？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#9-2-%E5%8F%91%E9%80%81%E6%96%B9%E5%90%91%E7%9A%84%E6%95%B0%E6%8D%AE%E9%9D%A2"><span class="nav-number">10.2.</span> <span class="nav-text">9.2 发送方向的数据面</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#9-3-%E6%8E%A5%E6%94%B6%E6%96%B9%E5%90%91%E7%9A%84%E6%95%B0%E6%8D%AE%E9%9D%A2"><span class="nav-number">10.3.</span> <span class="nav-text">9.3 接收方向的数据面</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#9-4-%E6%8E%A7%E5%88%B6%E9%9D%A2%E4%B8%8E%E6%95%B0%E6%8D%AE%E9%9D%A2%E5%AF%B9%E6%AF%94"><span class="nav-number">10.4.</span> <span class="nav-text">9.4 控制面与数据面对比</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#10-%E4%BA%8B%E4%BB%B6%E4%B8%8E%E5%AE%8C%E6%88%90%E9%80%9A%E7%9F%A5%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E5%86%85%E6%A0%B8%E4%BB%8D%E7%84%B6%E9%87%8D%E8%A6%81%EF%BC%9F"><span class="nav-number">11.</span> <span class="nav-text">10. 事件与完成通知：为什么内核仍然重要？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#11-%E7%94%A8%E6%88%B7%E6%80%81-RDMA%E3%80%81%E5%86%85%E6%A0%B8%E6%80%81-RDMA-%E4%B8%8E%E8%BD%AF%E4%BB%B6-RDMA"><span class="nav-number">12.</span> <span class="nav-text">11. 用户态 RDMA、内核态 RDMA 与软件 RDMA</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#11-1-%E5%86%85%E6%A0%B8%E6%80%81-RDMA-%E4%BD%BF%E7%94%A8%E8%80%85"><span class="nav-number">12.1.</span> <span class="nav-text">11.1 内核态 RDMA 使用者</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#11-2-%E8%BD%AF%E4%BB%B6-RDMA%EF%BC%9ARXE-%E5%92%8C-SIW"><span class="nav-number">12.2.</span> <span class="nav-text">11.2 软件 RDMA：RXE 和 SIW</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#12-%E5%A6%82%E4%BD%95%E5%9C%A8-Linux-%E7%B3%BB%E7%BB%9F%E4%B8%8A%E8%A7%82%E5%AF%9F%E8%BF%99%E5%A5%97%E6%9E%B6%E6%9E%84%EF%BC%9F"><span class="nav-number">13.</span> <span class="nav-text">12. 如何在 Linux 系统上观察这套架构？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#12-1-%E6%9F%A5%E7%9C%8B-RDMA-%E8%AE%BE%E5%A4%87%E3%80%81%E7%AB%AF%E5%8F%A3%E5%8F%8A%E5%85%B3%E8%81%94%E7%BD%91%E7%BB%9C%E6%8E%A5%E5%8F%A3"><span class="nav-number">13.1.</span> <span class="nav-text">12.1 查看 RDMA 设备、端口及关联网络接口</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#12-2-%E6%9F%A5%E7%9C%8B%E5%86%85%E6%A0%B8%E6%A8%A1%E5%9D%97%E5%92%8C%E7%94%A8%E6%88%B7%E6%80%81%E5%85%A5%E5%8F%A3"><span class="nav-number">13.2.</span> <span class="nav-text">12.2 查看内核模块和用户态入口</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#12-3-%E6%9F%A5%E7%9C%8B%E8%B5%84%E6%BA%90%E4%B8%8E%E7%BB%9F%E8%AE%A1%E4%BF%A1%E6%81%AF"><span class="nav-number">13.3.</span> <span class="nav-text">12.3 查看资源与统计信息</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#13-%E6%80%BB%E7%BB%93%EF%BC%9A%E5%A6%82%E4%BD%95%E7%90%86%E8%A7%A3%E6%95%B4%E4%B8%AA-Linux-RDMA-%E8%BD%AF%E4%BB%B6%E6%A0%88%EF%BC%9F"><span class="nav-number">14.</span> <span class="nav-text">13. 总结：如何理解整个 Linux RDMA 软件栈？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="nav-number">15.</span> <span class="nav-text">参考资料</span></a></li></ol></div>
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">zhangm</p>
+  <div class="site-description" itemprop="description">协议栈源码学习</div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">147</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+            <a href="/categories/">
+          
+        <span class="site-state-item-count">8</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+          
+        <span class="site-state-item-count">35</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+
+        
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">zhangm</span>
+</div>
+  <div class="powered-by">由 <a href="https://hexo.io/" class="theme-link" rel="noopener" target="_blank">Hexo</a> & <a href="https://muse.theme-next.org/" class="theme-link" rel="noopener" target="_blank">NexT.Muse</a> 强力驱动
+  </div>
+
+        
+<div class="busuanzi-count">
+  <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <span class="post-meta-item" id="busuanzi_container_site_uv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="总访客量">
+        <span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="总访问量">
+        <span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+</div>
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+<script src="/js/bookmark.js"></script>
+
+
+
+
+  
+
+
+
+
+  
+<script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+  
+
+
+<script>
+NexT.utils.loadComments(document.querySelector('#valine-comments'), () => {
+  NexT.utils.getScript('//unpkg.com/valine/dist/Valine.min.js', () => {
+    var GUEST = ['nick', 'mail', 'link'];
+    var guest = 'nick';
+    guest = guest.split(',').filter(item => {
+      return GUEST.includes(item);
+    });
+    new Valine({
+      el         : '#valine-comments',
+      verify     : false,
+      notify     : true,
+      appId      : '1c6PW2umhmoCGypfQhPNnfLk-gzGzoHsz',
+      appKey     : 'nbVvMAfQXEdOeKD1tmvI3qrQ',
+      placeholder: "畅所欲言!",
+      avatar     : 'mm',
+      meta       : guest,
+      pageSize   : '10' || 10,
+      visitor    : false,
+      lang       : 'zh-cn' || 'zh-cn',
+      path       : location.pathname,
+      recordIP   : false,
+      serverURLs : 'https://1c6pw2um.lc-cn-n1-shared.com'
+    });
+  }, window.Valine);
+});
+</script>
+
+</body>
+</html>
