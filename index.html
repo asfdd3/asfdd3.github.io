@@ -193,6 +193,146 @@
   
   
   <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2026/12/13/rocev2-flow-congestion-control/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="zhangm">
+      <meta itemprop="description" content="协议栈源码学习">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="日拱一卒">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          
+            <a href="/2026/12/13/rocev2-flow-congestion-control/" class="post-title-link" itemprop="url">RDMA入门（五）RoCEv2流量控制与拥塞控制</a>
+        </h2>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">发表于</span>
+
+              <time title="创建时间：2026-12-13 12:00:00" itemprop="dateCreated datePublished" datetime="2026-12-13T12:00:00+08:00">2026-12-13</time>
+            </span>
+              <span class="post-meta-item">
+                <span class="post-meta-item-icon">
+                  <i class="far fa-calendar-check"></i>
+                </span>
+                <span class="post-meta-item-text">更新于</span>
+                <time title="修改时间：2026-12-10 23:54:31" itemprop="dateModified" datetime="2026-12-10T23:54:31+08:00">2026-12-10</time>
+              </span>
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-folder"></i>
+              </span>
+              <span class="post-meta-item-text">分类于</span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                  <a href="/categories/RDMA%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0/" itemprop="url" rel="index"><span itemprop="name">RDMA源码学习</span></a>
+                </span>
+            </span>
+
+          
+  
+  <span class="post-meta-item">
+    
+      <span class="post-meta-item-icon">
+        <i class="far fa-comment"></i>
+      </span>
+      <span class="post-meta-item-text">Valine：</span>
+    
+    <a title="valine" href="/2026/12/13/rocev2-flow-congestion-control/#valine-comments" itemprop="discussionUrl">
+      <span class="post-comments-count valine-comment-count" data-xid="/2026/12/13/rocev2-flow-congestion-control/" itemprop="commentCount"></span>
+    </a>
+  </span>
+  
+  
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+          <link rel="stylesheet" href="/lib/katex/katex.min.css">
+<style>.rdma-math{overflow-x:auto;overflow-y:hidden;padding:0.5em 0;}</style>
+
+<blockquote>
+<p>RDMA 系列第五篇。前四篇分别介绍了 RDMA 的设计原理、RoCEv2 传输协议、基本资源对象以及 Linux RDMA 软件栈架构。本文将视角从单台主机扩展到整个网络，讨论 RDMA 报文进入网卡和交换机后如何被分类、缓存、调度，以及网络拥塞发生后如何通过 PFC、ECN、CNP 和 DCQCN 进行控制。</p>
+<p>本文以典型数据中心 RoCEv2 网络为背景，重点讲解机制和软硬件协作，不展开具体驱动源码。文中的阈值、速率和缓存大小除明确引用外均为教学示例，不代表某款网卡或交换机的默认配置。</p>
+</blockquote>
+<h2 id="系列文章"><a href="#系列文章" class="headerlink" title="系列文章"></a>系列文章</h2><table>
+<thead>
+<tr>
+<th>篇章</th>
+<th>主题</th>
+<th>主要内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>第一篇</td>
+<td>什么是 RDMA</td>
+<td>设计思想、DMA、内核旁路、通信模型</td>
+</tr>
+<tr>
+<td>第二篇</td>
+<td>RoCEv2 协议详解</td>
+<td>报文格式、分包、PSN、ACK&#x2F;NAK、可靠传输</td>
+</tr>
+<tr>
+<td>第三篇</td>
+<td>RDMA 基本元素详解</td>
+<td>PD、MR、QP、CQ、WQE、CQE、Doorbell</td>
+</tr>
+<tr>
+<td>第四篇</td>
+<td>Linux RDMA 软件栈架构详解</td>
+<td>用户态库、内核子系统、驱动、控制面与数据面</td>
+</tr>
+<tr>
+<td>第五篇（本文）</td>
+<td>RoCEv2 流量控制与拥塞控制</td>
+<td>QoS、Buffer、PFC、ECN、CNP、DCQCN</td>
+</tr>
+<tr>
+<td>第六篇</td>
+<td>RDMA 网卡硬件架构与工作原理（计划）</td>
+<td>WQE 调度、DMA、硬件传输引擎与完成机制</td>
+</tr>
+</tbody></table>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/2026/12/13/rocev2-flow-congestion-control/#more" rel="contents">
+                阅读全文 &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
+      
+    </div>
+
+    
+    
+    
+      <footer class="post-footer">
+        <div class="post-eof"></div>
+      </footer>
+  </article>
+  
+  
+  
+
+      
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
     <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2026/12/12/linux-rdma-stack/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
@@ -1211,109 +1351,6 @@
   
   
 
-      
-  
-  
-  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
-    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2026/06/23/IGB%E7%BD%91%E5%8D%A1%E9%A9%B1%E5%8A%A8%E5%88%9D%E5%A7%8B%E5%8C%96%EF%BC%88%E4%BA%94%EF%BC%89/">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="image" content="/images/avatar.gif">
-      <meta itemprop="name" content="zhangm">
-      <meta itemprop="description" content="协议栈源码学习">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="日拱一卒">
-    </span>
-      <header class="post-header">
-        <h2 class="post-title" itemprop="name headline">
-          
-            <a href="/2026/06/23/IGB%E7%BD%91%E5%8D%A1%E9%A9%B1%E5%8A%A8%E5%88%9D%E5%A7%8B%E5%8C%96%EF%BC%88%E4%BA%94%EF%BC%89/" class="post-title-link" itemprop="url">IGB 网卡启动流程-igb_open（五）</a>
-        </h2>
-
-        <div class="post-meta">
-            <span class="post-meta-item">
-              <span class="post-meta-item-icon">
-                <i class="far fa-calendar"></i>
-              </span>
-              <span class="post-meta-item-text">发表于</span>
-
-              <time title="创建时间：2026-06-23 22:00:00" itemprop="dateCreated datePublished" datetime="2026-06-23T22:00:00+08:00">2026-06-23</time>
-            </span>
-              <span class="post-meta-item">
-                <span class="post-meta-item-icon">
-                  <i class="far fa-calendar-check"></i>
-                </span>
-                <span class="post-meta-item-text">更新于</span>
-                <time title="修改时间：2026-06-28 23:55:58" itemprop="dateModified" datetime="2026-06-28T23:55:58+08:00">2026-06-28</time>
-              </span>
-            <span class="post-meta-item">
-              <span class="post-meta-item-icon">
-                <i class="far fa-folder"></i>
-              </span>
-              <span class="post-meta-item-text">分类于</span>
-                <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-                  <a href="/categories/IGB%E7%BD%91%E5%8D%A1%E9%A9%B1%E5%8A%A8/" itemprop="url" rel="index"><span itemprop="name">IGB网卡驱动</span></a>
-                </span>
-            </span>
-
-          
-  
-  <span class="post-meta-item">
-    
-      <span class="post-meta-item-icon">
-        <i class="far fa-comment"></i>
-      </span>
-      <span class="post-meta-item-text">Valine：</span>
-    
-    <a title="valine" href="/2026/06/23/IGB%E7%BD%91%E5%8D%A1%E9%A9%B1%E5%8A%A8%E5%88%9D%E5%A7%8B%E5%8C%96%EF%BC%88%E4%BA%94%EF%BC%89/#valine-comments" itemprop="discussionUrl">
-      <span class="post-comments-count valine-comment-count" data-xid="/2026/06/23/IGB%E7%BD%91%E5%8D%A1%E9%A9%B1%E5%8A%A8%E5%88%9D%E5%A7%8B%E5%8C%96%EF%BC%88%E4%BA%94%EF%BC%89/" itemprop="commentCount"></span>
-    </a>
-  </span>
-  
-  
-
-        </div>
-      </header>
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody">
-
-      
-          <h2 id="igb-open"><a href="#igb-open" class="headerlink" title="igb_open"></a><code>igb_open</code></h2><p>在前面分析 <code>igb_probe</code> 的时候，已经知道 <code>igb</code> 驱动是如何被 PCI 子系统匹配到、如何分配并初始化 <code>net_device</code>，最后通过 <code>register_netdev()</code> 把网卡注册到内核网络子系统中的。但是<code>probe</code> 完成并不代表网卡已经真正开始收发数据。此时驱动只是把设备“注册好了”，用户态能够看到这个网卡设备，例如通过 <code>ip link</code> 或 <code>ifconfig -a</code> 查看它。只有当用户执行 <code>ip link set ethX up</code>，或者系统网络服务拉起该网卡时，内核才会调用驱动提供的 <code>ndo_open</code> 回调，也就是 <code>igb</code> 驱动中的 <code>igb_open()</code>。它会完成真正运行前的一系列准备工作：申请和初始化描述符资源、配置硬件队列、注册中断、使能NAPI、使能发送接收路径，并最终让网卡具备收发报文的能力。<code>igb_open</code>具体代码如下所示：</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">static</span> <span class="type">int</span> __igb_open(<span class="keyword">struct</span> net_device *netdev, <span class="type">bool</span> resuming)</span><br><span class="line">&#123;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">igb_adapter</span> *<span class="title">adapter</span> =</span> netdev_priv(netdev);</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">e1000_hw</span> *<span class="title">hw</span> =</span> &amp;adapter-&gt;hw;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">pci_dev</span> *<span class="title">pdev</span> =</span> adapter-&gt;pdev;</span><br><span class="line">	<span class="type">int</span> err;</span><br><span class="line">	<span class="type">int</span> i;</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* disallow open during test */</span></span><br><span class="line">	<span class="comment">//禁止在测试期间open， 这个标志位是ethtool中设置的</span></span><br><span class="line">	<span class="keyword">if</span> (test_bit(__IGB_TESTING, &amp;adapter-&gt;state)) &#123;</span><br><span class="line">		WARN_ON(resuming);</span><br><span class="line">		<span class="keyword">return</span> -EBUSY;</span><br><span class="line">	&#125;</span><br><span class="line">	<span class="comment">//电源管理相关</span></span><br><span class="line">	<span class="keyword">if</span> (!resuming)</span><br><span class="line">		pm_runtime_get_sync(&amp;pdev-&gt;dev);</span><br><span class="line">	<span class="comment">//告诉内核当前是link down ，替换tc qdisc的对立</span></span><br><span class="line">	<span class="comment">//后续看门狗任务检测会告诉内核 link up</span></span><br><span class="line">	netif_carrier_off(netdev);</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* allocate transmit descriptors */</span></span><br><span class="line">	<span class="comment">//分配tx描述符资源</span></span><br><span class="line">	err = igb_setup_all_tx_resources(adapter);</span><br><span class="line">	<span class="keyword">if</span> (err)</span><br><span class="line">		<span class="keyword">goto</span> err_setup_tx;</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* allocate receive descriptors */</span></span><br><span class="line">	<span class="comment">//分配rx描述符资源</span></span><br><span class="line">	err = igb_setup_all_rx_resources(adapter);</span><br><span class="line">	<span class="keyword">if</span> (err)</span><br><span class="line">		<span class="keyword">goto</span> err_setup_rx;</span><br><span class="line">	<span class="comment">//复位并配置phy</span></span><br><span class="line">	igb_power_up_link(adapter);</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* before we allocate an interrupt, we must be ready to handle it.</span></span><br><span class="line"><span class="comment">	 * Setting DEBUG_SHIRQ in the kernel makes it fire an interrupt</span></span><br><span class="line"><span class="comment">	 * as soon as we call pci_request_irq, so we have to setup our</span></span><br><span class="line"><span class="comment">	 * clean_rx handler before we do so.</span></span><br><span class="line"><span class="comment">	 */</span></span><br><span class="line">	<span class="comment">//设置rx mode  混杂，单播 配置 使能tx rx</span></span><br><span class="line">	<span class="comment">//配置rss N元组过滤</span></span><br><span class="line">	<span class="comment">//分配rx buffer</span></span><br><span class="line">	igb_configure(adapter);</span><br><span class="line">	<span class="comment">//注册中断响应函数</span></span><br><span class="line">	err = igb_request_irq(adapter);</span><br><span class="line">	<span class="keyword">if</span> (err)</span><br><span class="line">		<span class="keyword">goto</span> err_req_irq;</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* Notify the stack of the actual queue counts. */</span></span><br><span class="line">	<span class="comment">//告诉协议栈 tx rx 队列的实际数量</span></span><br><span class="line">	err = netif_set_real_num_tx_queues(adapter-&gt;netdev,</span><br><span class="line">					   adapter-&gt;num_tx_queues);</span><br><span class="line">	<span class="keyword">if</span> (err)</span><br><span class="line">		<span class="keyword">goto</span> err_set_queues;</span><br><span class="line"></span><br><span class="line">	err = netif_set_real_num_rx_queues(adapter-&gt;netdev,</span><br><span class="line">					   adapter-&gt;num_rx_queues);</span><br><span class="line">	<span class="keyword">if</span> (err)</span><br><span class="line">		<span class="keyword">goto</span> err_set_queues;</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* From here on the code is the same as igb_up() */</span></span><br><span class="line">	clear_bit(__IGB_DOWN, &amp;adapter-&gt;state);</span><br><span class="line">	<span class="comment">//使能 napi 注意此时还没有告诉协议栈link</span></span><br><span class="line">	<span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; adapter-&gt;num_q_vectors; i++)</span><br><span class="line">		napi_enable(&amp;(adapter-&gt;q_vector[i]-&gt;napi));</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* Clear any pending interrupts. */</span></span><br><span class="line">	<span class="comment">//清楚挂起的中断</span></span><br><span class="line">	rd32(E1000_TSICR);</span><br><span class="line">	rd32(E1000_ICR);</span><br><span class="line">	<span class="comment">//使能网卡硬件的终端能力</span></span><br><span class="line">	igb_irq_enable(adapter);</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* notify VFs that reset has been completed */</span></span><br><span class="line">	<span class="comment">//vf相关</span></span><br><span class="line">	<span class="keyword">if</span> (adapter-&gt;vfs_allocated_count) &#123;</span><br><span class="line">		u32 reg_data = rd32(E1000_CTRL_EXT);</span><br><span class="line"></span><br><span class="line">		reg_data |= E1000_CTRL_EXT_PFRSTD;</span><br><span class="line">		wr32(E1000_CTRL_EXT, reg_data);</span><br><span class="line">	&#125;</span><br><span class="line">	<span class="comment">//clear  __QUEUE_STATE_DRV_XOFF 标志</span></span><br><span class="line">	netif_tx_start_all_queues(netdev);</span><br><span class="line"></span><br><span class="line">	<span class="keyword">if</span> (!resuming)</span><br><span class="line">		pm_runtime_put(&amp;pdev-&gt;dev);</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* start the watchdog. */</span></span><br><span class="line">	<span class="comment">//调度igb自己的看门狗任务，检测link状态</span></span><br><span class="line">	hw-&gt;mac.get_link_status = <span class="number">1</span>;</span><br><span class="line">	schedule_work(&amp;adapter-&gt;watchdog_task);</span><br><span class="line"></span><br><span class="line">	<span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">err_set_queues:</span><br><span class="line">	igb_free_irq(adapter);</span><br><span class="line">err_req_irq:</span><br><span class="line">	igb_release_hw_control(adapter);</span><br><span class="line">	igb_power_down_link(adapter);</span><br><span class="line">	igb_free_all_rx_resources(adapter);</span><br><span class="line">err_setup_rx:</span><br><span class="line">	igb_free_all_tx_resources(adapter);</span><br><span class="line">err_setup_tx:</span><br><span class="line">	igb_reset(adapter);</span><br><span class="line">	<span class="keyword">if</span> (!resuming)</span><br><span class="line">		pm_runtime_put(&amp;pdev-&gt;dev);</span><br><span class="line"></span><br><span class="line">	<span class="keyword">return</span> err;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p><code>__igb_open()</code> 是 首先检查当前网卡是否处于测试状态，避免 <code>ethtool</code> 自检等场景下被错误打开；随后调用 <code>netif_carrier_off()</code> 告诉协议栈当前链路还不可用。接着调用<code>igb_setup_all_tx_resources</code>和<code>igb_setup_all_rx_resources</code>依次分配 TX&#x2F;RX 描述符资源，拉起 PHY 链路，调用 <code>igb_configure()</code> 完成网卡硬件配置，包括收发路径、RX buffer、RSS、过滤规则等内容，再调用 <code>igb_request_irq()</code> 注册中断处理函数。之后，驱动把实际可用的 TX&#x2F;RX 队列数量通知给网络协议栈，清除 <code>__IGB_DOWN</code> 状态位，开启 NAPI，清除历史挂起中断，并真正使能网卡中断。最后，驱动启动发送队列，并调度 watchdog 任务去异步检测真实链路状态；只有后续 watchdog 确认 link up 后，才会通过 <code>netif_carrier_on()</code> 通知协议栈链路可用。</p>
-<h3 id="igb-setup-all-tx-resources"><a href="#igb-setup-all-tx-resources" class="headerlink" title="igb_setup_all_tx_resources"></a><code>igb_setup_all_tx_resources</code></h3><p>上述申请<code>tx</code>方向的描述符资源相关代码如下所示：</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">static</span> <span class="type">int</span> <span class="title function_">igb_setup_all_tx_resources</span><span class="params">(<span class="keyword">struct</span> igb_adapter *adapter)</span></span><br><span class="line">&#123;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">pci_dev</span> *<span class="title">pdev</span> =</span> adapter-&gt;pdev;</span><br><span class="line">	<span class="type">int</span> i, err = <span class="number">0</span>;</span><br><span class="line">	<span class="comment">//遍历每个队列</span></span><br><span class="line">	<span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; adapter-&gt;num_tx_queues; i++) &#123;</span><br><span class="line">		<span class="comment">//位每个队列分配描述符资源</span></span><br><span class="line">		err = igb_setup_tx_resources(adapter-&gt;tx_ring[i]);</span><br><span class="line">		<span class="keyword">if</span> (err) &#123;</span><br><span class="line">			dev_err(&amp;pdev-&gt;dev,</span><br><span class="line">				<span class="string">&quot;Allocation for Tx Queue %u failed\n&quot;</span>, i);</span><br><span class="line">			<span class="keyword">for</span> (i--; i &gt;= <span class="number">0</span>; i--)</span><br><span class="line">				igb_free_tx_resources(adapter-&gt;tx_ring[i]);</span><br><span class="line">			<span class="keyword">break</span>;</span><br><span class="line">		&#125;</span><br><span class="line">	&#125;</span><br><span class="line"></span><br><span class="line">	<span class="keyword">return</span> err;</span><br><span class="line">&#125;</span><br><span class="line"><span class="type">int</span> <span class="title function_">igb_setup_tx_resources</span><span class="params">(<span class="keyword">struct</span> igb_ring *tx_ring)</span></span><br><span class="line">&#123;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">device</span> *<span class="title">dev</span> =</span> tx_ring-&gt;dev;</span><br><span class="line">	<span class="type">int</span> size;</span><br><span class="line">	<span class="comment">//tx buffer使用的数组记录每个 TX 描述符对应的 skb/DMA 映射等信息</span></span><br><span class="line">	size = <span class="keyword">sizeof</span>(<span class="keyword">struct</span> igb_tx_buffer) * tx_ring-&gt;count;</span><br><span class="line">	<span class="comment">//vmalloc 方式申请</span></span><br><span class="line">	tx_ring-&gt;tx_buffer_info = vmalloc(size);</span><br><span class="line">	<span class="keyword">if</span> (!tx_ring-&gt;tx_buffer_info)</span><br><span class="line">		<span class="keyword">goto</span> err;</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* round up to nearest 4K */</span></span><br><span class="line">	<span class="comment">//描述符的大小</span></span><br><span class="line">	tx_ring-&gt;size = tx_ring-&gt;count * <span class="keyword">sizeof</span>(<span class="keyword">union</span> e1000_adv_tx_desc);</span><br><span class="line">	<span class="comment">//4k对齐</span></span><br><span class="line">	tx_ring-&gt;size = ALIGN(tx_ring-&gt;size, <span class="number">4096</span>);</span><br><span class="line">	<span class="comment">//注意这里是一致性dma映射 PCIe 设备 DMA 和 CPU cache 之间可以通过硬件协议保持一致性！！！！！！！！！</span></span><br><span class="line">	<span class="comment">//区别和流式dma  区别是是否长期共享， cache一致性的处理方式不同，流式的需要驱动手动去cache sync</span></span><br><span class="line">	<span class="comment">//一致性式分配加映射一起完成的</span></span><br><span class="line">	tx_ring-&gt;desc = dma_alloc_coherent(dev, tx_ring-&gt;size,</span><br><span class="line">					   &amp;tx_ring-&gt;dma, GFP_KERNEL);</span><br><span class="line">	<span class="keyword">if</span> (!tx_ring-&gt;desc)</span><br><span class="line">		<span class="keyword">goto</span> err;</span><br><span class="line">	<span class="comment">//下一个待使用的描述符的位置</span></span><br><span class="line">	tx_ring-&gt;next_to_use = <span class="number">0</span>;</span><br><span class="line">	<span class="comment">//指向下一个准备清描述符的位置</span></span><br><span class="line">	tx_ring-&gt;next_to_clean = <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">	<span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">err:</span><br><span class="line">	vfree(tx_ring-&gt;tx_buffer_info);</span><br><span class="line">	tx_ring-&gt;tx_buffer_info = <span class="literal">NULL</span>;</span><br><span class="line">	dev_err(dev, <span class="string">&quot;Unable to allocate memory for the Tx descriptor ring\n&quot;</span>);</span><br><span class="line">	<span class="keyword">return</span> -ENOMEM;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p><code>igb_setup_all_tx_resources()</code> 负责为 <code>igb</code> 网卡的所有发送队列分配软件和硬件所需的 TX 资源。它会遍历 <code>adapter-&gt;num_tx_queues</code> 个发送队列，并对每个 <code>tx_ring</code> 调用 <code>igb_setup_tx_resources()</code>。真正的资源分配发生在 <code>igb_setup_tx_resources()</code> 中：首先根据描述符数量 <code>tx_ring-&gt;count</code> 分配一组 <code>struct igb_tx_buffer</code> 软件数组，这个数组由驱动使用，用来记录每个 TX 描述符对应的 <code>skb</code>、DMA 地址、长度等软件状态；然后根据 TX 描述符数量计算硬件描述符环的大小。接着通过 <code>dma_alloc_coherent()</code> 分配一块 DMA 一致性内存作为 TX 描述符环，<strong>这块内存同时会返回 CPU 可访问的虚拟地址 <code>tx_ring-&gt;desc</code> 和网卡硬件可访问的 DMA 地址</strong> <code>tx_ring-&gt;dma</code>。因为描述符环是 CPU 和网卡长期共享的数据结构，CPU 要写描述符，网卡要读描述符并回写状态，所以这里使用一致性 DMA 内存。最后驱动把 <code>next_to_use</code> 和 <code>next_to_clean</code> 都初始化为 0，表示发送环从头开始使用。</p>
-<h3 id="igb-setup-all-tx-resources-1"><a href="#igb-setup-all-tx-resources-1" class="headerlink" title="igb_setup_all_tx_resources"></a><code>igb_setup_all_tx_resources</code></h3><p>申请<code>rx</code>方向描述符相关资源的代码如下所示：</p>
-          <!--noindex-->
-            <div class="post-button">
-              <a class="btn" href="/2026/06/23/IGB%E7%BD%91%E5%8D%A1%E9%A9%B1%E5%8A%A8%E5%88%9D%E5%A7%8B%E5%8C%96%EF%BC%88%E4%BA%94%EF%BC%89/#more" rel="contents">
-                阅读全文 &raquo;
-              </a>
-            </div>
-          <!--/noindex-->
-        
-      
-    </div>
-
-    
-    
-    
-      <footer class="post-footer">
-        <div class="post-eof"></div>
-      </footer>
-  </article>
-  
-  
-  
-
 
   
   <nav class="pagination">
@@ -1383,7 +1420,7 @@
       <div class="site-state-item site-state-posts">
           <a href="/archives/">
         
-          <span class="site-state-item-count">147</span>
+          <span class="site-state-item-count">148</span>
           <span class="site-state-item-name">日志</span>
         </a>
       </div>
