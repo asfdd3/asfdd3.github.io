@@ -20,19 +20,28 @@
     var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
   </script>
 
-  <meta name="description" content="当两台服务器交换数据时，数据最终要从一台机器的内存进入另一台机器的内存。我们平时使用 TCP socket，通常只需要调用 send() 和 recv()，内核和网卡就会替应用完成传输。 随着网络带宽提高，数据搬运、协议处理和系统调用也会占用越来越多的 CPU 与内存带宽。如果希望降低通信延迟，并把更多 CPU 时间留给计算和业务处理，就需要重新考虑应用、操作系统和网卡之间的分工。 RDMA 就是">
+  <meta name="description" content="RDMA（Remote Direct Memory Access）系列第一篇。本文从传统网络通信的数据路径出发，介绍 RDMA 的设计思想、工作原理、通信语义及性能优势，为后续学习 RoCEv2 协议、RDMA 基本元素和 Linux RDMA 软件栈建立基础。  系列文章   篇章 主题 主要内容    第一篇（本文） 什么是 RDMA 设计背景、DMA、数据路径、通信模型与性能优势   第二">
 <meta property="og:type" content="article">
-<meta property="og:title" content="RDMA 入门（一）：从网络收发到远程内存访问">
+<meta property="og:title" content="RDMA 技术详解（一）：什么是 RDMA？从传统网络通信到远程直接内存访问">
 <meta property="og:url" content="https://asfdd3.github.io/2026/12/07/rdma-intro-1/index.html">
 <meta property="og:site_name" content="日拱一卒">
-<meta property="og:description" content="当两台服务器交换数据时，数据最终要从一台机器的内存进入另一台机器的内存。我们平时使用 TCP socket，通常只需要调用 send() 和 recv()，内核和网卡就会替应用完成传输。 随着网络带宽提高，数据搬运、协议处理和系统调用也会占用越来越多的 CPU 与内存带宽。如果希望降低通信延迟，并把更多 CPU 时间留给计算和业务处理，就需要重新考虑应用、操作系统和网卡之间的分工。 RDMA 就是">
+<meta property="og:description" content="RDMA（Remote Direct Memory Access）系列第一篇。本文从传统网络通信的数据路径出发，介绍 RDMA 的设计思想、工作原理、通信语义及性能优势，为后续学习 RoCEv2 协议、RDMA 基本元素和 Linux RDMA 软件栈建立基础。  系列文章   篇章 主题 主要内容    第一篇（本文） 什么是 RDMA 设计背景、DMA、数据路径、通信模型与性能优势   第二">
 <meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/introduction/01.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/introduction/02.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/introduction/03.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/introduction/04.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/introduction/05.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/introduction/06.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/introduction/07.png">
+<meta property="og:image" content="https://asfdd3.github.io/images/rdma/introduction/08.png">
 <meta property="article:published_time" content="2026-12-07T14:00:00.000Z">
-<meta property="article:modified_time" content="2026-12-08T16:03:45.024Z">
+<meta property="article:modified_time" content="2026-12-10T14:12:04.187Z">
 <meta property="article:author" content="zhangm">
 <meta property="article:tag" content="RDMA">
 <meta property="article:tag" content="RoCE">
 <meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://asfdd3.github.io/images/rdma/introduction/01.png">
 
 <link rel="canonical" href="https://asfdd3.github.io/2026/12/07/rdma-intro-1/">
 
@@ -47,7 +56,7 @@
   };
 </script>
 
-  <title>RDMA 入门（一）：从网络收发到远程内存访问 | 日拱一卒</title>
+  <title>RDMA 技术详解（一）：什么是 RDMA？从传统网络通信到远程直接内存访问 | 日拱一卒</title>
   
 
 
@@ -210,7 +219,7 @@
     </span>
       <header class="post-header">
         <h1 class="post-title" itemprop="name headline">
-          RDMA 入门（一）：从网络收发到远程内存访问
+          RDMA 技术详解（一）：什么是 RDMA？从传统网络通信到远程直接内存访问
         </h1>
 
         <div class="post-meta">
@@ -227,7 +236,7 @@
                   <i class="far fa-calendar-check"></i>
                 </span>
                 <span class="post-meta-item-text">更新于</span>
-                <time title="修改时间：2026-12-09 00:03:45" itemprop="dateModified" datetime="2026-12-09T00:03:45+08:00">2026-12-09</time>
+                <time title="修改时间：2026-12-10 22:12:04" itemprop="dateModified" datetime="2026-12-10T22:12:04+08:00">2026-12-10</time>
               </span>
             <span class="post-meta-item">
               <span class="post-meta-item-icon">
@@ -271,167 +280,366 @@
     <div class="post-body" itemprop="articleBody">
 
       
-        <p>当两台服务器交换数据时，数据最终要从一台机器的内存进入另一台机器的内存。我们平时使用 TCP socket，通常只需要调用 <code>send()</code> 和 <code>recv()</code>，内核和网卡就会替应用完成传输。</p>
-<p>随着网络带宽提高，数据搬运、协议处理和系统调用也会占用越来越多的 CPU 与内存带宽。如果希望降低通信延迟，并把更多 CPU 时间留给计算和业务处理，就需要重新考虑应用、操作系统和网卡之间的分工。</p>
-<p>RDMA 就是解决这类问题的一项技术。它的全称是 <strong>Remote Direct Memory Access，远程直接内存访问</strong>。在完成必要的资源准备与授权后，应用可以让网卡直接在本地和远端的指定内存之间传输数据。</p>
-<p>这个系列计划分为四篇：</p>
-<ol>
-<li><strong>RDMA 技术简介</strong>：理解 RDMA 解决什么问题，数据路径发生了什么变化。</li>
-<li><strong>RoCEv2 协议</strong>：理解 RDMA 操作如何变成以太网上的报文。</li>
-<li><strong>RDMA 基本元素</strong>：认识 PD、MR、QP、CQ 等对象，以及它们如何协作。</li>
-<li><strong>Linux 内核和用户态软件栈</strong>：梳理应用、用户态库、内核子系统与设备驱动之间的关系。</li>
-</ol>
-<p>本文是第一篇，先从熟悉的网络收发过程讲起。</p>
-<span id="more"></span>
-
-<h2 id="一、普通-TCP-socket-是怎样传输数据的"><a href="#一、普通-TCP-socket-是怎样传输数据的" class="headerlink" title="一、普通 TCP socket 是怎样传输数据的"></a>一、普通 TCP socket 是怎样传输数据的</h2><p>假设主机 A 上的应用要把一块数据交给主机 B 上的应用。以常见的、通过 <code>send()</code> 和 <code>recv()</code> 进行数据复制的 TCP 路径为例，可以把整个过程简化为：</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">主机 A                                      主机 B</span><br><span class="line"></span><br><span class="line">应用发送缓冲区                              应用接收缓冲区</span><br><span class="line">      │                                           ▲</span><br><span class="line">      │ CPU 拷贝                                  │ CPU 拷贝</span><br><span class="line">      ▼                                           │</span><br><span class="line">内核发送缓冲区                              内核接收缓冲区</span><br><span class="line">      │                                           ▲</span><br><span class="line">      │ 网卡 DMA 读取                             │ 网卡 DMA 写入</span><br><span class="line">      ▼                                           │</span><br><span class="line">    网卡 ─────────────── 网络 ──────────────────► 网卡</span><br><span class="line"></span><br><span class="line">两端 CPU 还需要执行相应的内核协议栈处理。</span><br></pre></td></tr></table></figure>
-
-<p>发送端调用 <code>send()</code> 后，内核通常会把数据从用户缓冲区复制到内核管理的缓冲区，进行 TCP&#x2F;IP 协议处理，再交给网卡发送。接收端网卡把报文写入内核准备的内存，内核完成协议处理后，再在应用调用 <code>recv()</code> 时，把数据复制到用户缓冲区。</p>
-<p>这里主要涉及三类开销：</p>
-<ul>
-<li><strong>数据复制</strong>：用户缓冲区与内核缓冲区之间的复制会消耗 CPU 和内存带宽。</li>
-<li><strong>协议处理</strong>：连接状态、报文处理、确认、重传等工作需要计算资源。</li>
-<li><strong>系统调用与调度</strong>：应用需要进入内核；如果发生阻塞和唤醒，还可能引入调度开销。</li>
-</ul>
-<p>这张图描述的是常见路径。实际系统还有硬件卸载、批处理和零拷贝等优化，不能把所有 TCP 收发都理解成完全相同的过程。另外，用户态与内核态的切换，也不等于每次都会发生线程上下文切换。</p>
-<h2 id="二、从-DMA-理解-RDMA"><a href="#二、从-DMA-理解-RDMA" class="headerlink" title="二、从 DMA 理解 RDMA"></a>二、从 DMA 理解 RDMA</h2><p>在继续讨论之前，先区分 DMA 和 RDMA。</p>
-<p>DMA 的全称是 Direct Memory Access，即直接内存访问。普通网卡就支持 DMA：发送时，网卡读取本机内存中的数据；接收时，网卡把报文写入本机内存。CPU 不需要用普通的加载、存储指令来完成这段数据搬运。</p>
-<p>但是，<strong>网卡支持 DMA，并不意味着应用就能直接访问另一台主机的内存</strong>。普通 socket 路径中，DMA 通常连接的是网卡与内核准备的缓冲区，应用仍然通过内核完成收发。</p>
-<p>RDMA 则进一步让两端设备通过网络协作。例如，执行一次远程写入时：</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">A 的应用内存</span><br><span class="line">    │</span><br><span class="line">    │ 本地 DMA 读取</span><br><span class="line">    ▼</span><br><span class="line">A 的 RDMA 网卡</span><br><span class="line">    │</span><br><span class="line">    │ 网络报文</span><br><span class="line">    ▼</span><br><span class="line">B 的 RDMA 网卡</span><br><span class="line">    │</span><br><span class="line">    │ 校验访问权限，执行本地 DMA 写入</span><br><span class="line">    ▼</span><br><span class="line">B 已授权的应用内存</span><br></pre></td></tr></table></figure>
-
-<p>这里的两个 DMA 动作分别发生在两台主机内部，跨主机的数据交换仍然需要经过网络。所谓“远程直接内存访问”，依靠的是两端设备、传输协议与内存保护机制的共同配合。</p>
-<p>它也不等于两台机器拥有了统一的地址空间。应用不能把远端地址当成本地指针直接解引用，而是需要提交明确的 RDMA 操作。</p>
-<h2 id="三、RDMA-改变了哪些工作"><a href="#三、RDMA-改变了哪些工作" class="headerlink" title="三、RDMA 改变了哪些工作"></a>三、RDMA 改变了哪些工作</h2><p>后文主要以<strong>用户态应用使用硬件 RDMA 网卡</strong>的典型路径为例。这里的 RDMA 网卡也常称为 RNIC；在 InfiniBand 场景中，还经常会看到 HCA 这个名称。</p>
-<p>RDMA 的性能特点通常用三个词描述：零拷贝、内核旁路和协议卸载。理解这些词时，关键是明确它们分别省去了哪部分工作。</p>
-<h3 id="1-零拷贝：减少用户缓冲区与内核缓冲区之间的复制"><a href="#1-零拷贝：减少用户缓冲区与内核缓冲区之间的复制" class="headerlink" title="1. 零拷贝：减少用户缓冲区与内核缓冲区之间的复制"></a>1. 零拷贝：减少用户缓冲区与内核缓冲区之间的复制</h3><p>应用提前准备并注册缓冲区后，网卡可以直接读取或写入这些应用内存。以典型的非 Inline 传输为例，数据不需要先经过普通 socket 的内核收发缓冲区：</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">A 的应用缓冲区                           B 的应用缓冲区</span><br><span class="line">       │                                       ▲</span><br><span class="line">       │ DMA 读取                              │ DMA 写入</span><br><span class="line">       ▼                                       │</span><br><span class="line">  RDMA 网卡 ──────────── 网络 ────────────► RDMA 网卡</span><br></pre></td></tr></table></figure>
-
-<p>这里的“零拷贝”主要指避免这类额外的 CPU 数据复制，<strong>数据仍然需要在内存、网卡和网络之间移动</strong>。应用内部如果还要序列化、拼接消息或复制业务数据，这些成本也不会自动消失。</p>
-<p>Inline 是一种小数据发送方式，会把数据直接放进发送描述符中，可能包含 CPU 复制。因此，“使用 RDMA”不意味着每一种发送方式都严格遵循同一条零拷贝路径。</p>
-<h3 id="2-内核旁路：常见数据快路径可以直接在用户态执行"><a href="#2-内核旁路：常见数据快路径可以直接在用户态执行" class="headerlink" title="2. 内核旁路：常见数据快路径可以直接在用户态执行"></a>2. 内核旁路：常见数据快路径可以直接在用户态执行</h3><p>RDMA 会把资源准备与实际传输分开。</p>
-<p>准备阶段，应用仍然需要内核和驱动协助，完成打开设备、注册内存、创建通信资源以及建立必要映射等工作。准备完成后，用户态代码可以直接向设备队列提交工作，并读取完成结果。</p>
-<table>
+        <blockquote>
+<p>RDMA（Remote Direct Memory Access）系列第一篇。本文从传统网络通信的数据路径出发，介绍 RDMA 的设计思想、工作原理、通信语义及性能优势，为后续学习 RoCEv2 协议、RDMA 基本元素和 Linux RDMA 软件栈建立基础。</p>
+</blockquote>
+<h2 id="系列文章"><a href="#系列文章" class="headerlink" title="系列文章"></a>系列文章</h2><table>
 <thead>
 <tr>
-<th>阶段</th>
-<th>主要工作</th>
-<th>内核的参与方式</th>
+<th>篇章</th>
+<th>主题</th>
+<th>主要内容</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>资源准备与管理</td>
-<td>创建设备上下文、内存与队列资源，建立映射和权限</td>
-<td>需要内核及驱动参与</td>
+<td>第一篇（本文）</td>
+<td>什么是 RDMA</td>
+<td>设计背景、DMA、数据路径、通信模型与性能优势</td>
 </tr>
 <tr>
-<td>常见数据快路径</td>
-<td>提交传输请求、轮询完成结果</td>
-<td>通常不必为每次操作进入内核</td>
+<td>第二篇</td>
+<td>RoCEv2 协议详解</td>
+<td>报文封装、传输服务、PSN、ACK&#x2F;NAK、重传、拥塞控制</td>
+</tr>
+<tr>
+<td>第三篇</td>
+<td>RDMA 基本元素详解</td>
+<td>PD、MR、QP、CQ、WQ、WQE、CQE、SGE、Doorbell</td>
+</tr>
+<tr>
+<td>第四篇</td>
+<td>Linux RDMA 软件栈详解</td>
+<td>rdma-core、libibverbs、ib_core、ib_uverbs、设备驱动及数据路径</td>
 </tr>
 </tbody></table>
-<p>所以，内核旁路描述的是常见数据传输路径的变化。资源管理、事件处理和异常处理等环节仍然可能进入内核。Linux 内核文档也明确区分了资源管理的慢路径与直接访问映射设备资源的快路径，参见 <a target="_blank" rel="noopener" href="https://www.kernel.org/doc/html/latest/infiniband/user_verbs.html">Userspace verbs access</a>。</p>
-<h3 id="3-协议卸载：让网卡承担更多传输工作"><a href="#3-协议卸载：让网卡承担更多传输工作" class="headerlink" title="3. 协议卸载：让网卡承担更多传输工作"></a>3. 协议卸载：让网卡承担更多传输工作</h3><p>在硬件 RDMA 路径中，应用提交的是“发送这段消息”或者“把这块数据写到远端地址”等工作。设备根据请求和通信上下文执行相应的传输操作。</p>
-<p>以 RoCEv2 的可靠连接模式 RC（Reliable Connection）为例，RDMA 网卡会承担分段、报文生成与解析，以及确认、重试等传输工作。应用不需要针对一次操作产生的每个网络报文，逐个构造协议头。</p>
-<p>这里强调 RC，是因为 RDMA 存在不同的传输服务，并非所有模式都提供相同的可靠性和操作集合。</p>
-<p>这也解释了 RDMA 与单纯内核旁路的区别：把普通报文收发移到用户态，可以减少进入内核的成本；RDMA 还提供了消息与远程内存操作的语义，并由设备执行相应的传输和权限检查。</p>
-<h2 id="四、RDMA-可以做哪些操作"><a href="#四、RDMA-可以做哪些操作" class="headerlink" title="四、RDMA 可以做哪些操作"></a>四、RDMA 可以做哪些操作</h2><p>虽然名字中有“远程内存访问”，RDMA 也支持消息收发。入门时，可以先认识下面几类操作：</p>
+<span id="more"></span>
+
+<h2 id="1-为什么需要-RDMA？"><a href="#1-为什么需要-RDMA？" class="headerlink" title="1. 为什么需要 RDMA？"></a>1. 为什么需要 RDMA？</h2><p>网络通信的本质，是将一台计算机中的数据传递到另一台计算机中。对于两个运行在不同服务器上的应用程序而言，最终目标往往非常简单：将发送端应用程序内存中的一段数据，交给接收端应用程序使用。</p>
+<p>然而，在传统的 Socket 通信模型中，要完成这件事情，数据需要经过操作系统网络协议栈。CPU 不仅要运行应用程序，还要承担数据拷贝、协议处理、队列管理以及收发完成通知等工作。</p>
+<p>在低速网络中，这些开销通常不是主要矛盾。但当网卡速率提升到 100Gbps、200Gbps 甚至 400Gbps 时，网络通信的瓶颈可能不再是物理链路，而是主机处理数据的能力。</p>
+<h3 id="1-1-传统-TCP-IP-的数据传输过程"><a href="#1-1-传统-TCP-IP-的数据传输过程" class="headerlink" title="1.1 传统 TCP&#x2F;IP 的数据传输过程"></a>1.1 传统 TCP&#x2F;IP 的数据传输过程</h3><p>假设服务器 A 和服务器 B 已经建立 TCP 连接，应用程序 A 调用 <code>send()</code> 向应用程序 B 发送一段数据。以普通 Linux TCP Socket 的典型收发路径为例：</p>
+<p><img src="/images/rdma/introduction/01.png" alt="传统 TCP Socket 的发送与接收路径"></p>
+<p>发送端主要完成以下工作：</p>
+<ol>
+<li>应用程序调用 <code>send()</code>，进入内核。</li>
+<li>内核通常将用户缓冲区的数据复制到内核管理的发送缓冲区，并通过 <code>sk_buff</code> 等结构组织数据。</li>
+<li>TCP&#x2F;IP 协议栈负责发送队列管理、序列号、路由、拥塞控制等处理。</li>
+<li>网卡驱动准备发送描述符，将数据缓冲区映射为设备可访问的 DMA 地址，并通知网卡。</li>
+<li>网卡通过 DMA 读取待发送的数据，将其发送到网络。</li>
+</ol>
+<p>接收端的过程大致相反：网卡将报文 DMA 写入驱动预先准备的接收缓冲区，驱动在 NAPI 等机制下处理接收队列，报文进入 IP&#x2F;TCP 协议栈，最终加入 Socket 接收队列。应用程序调用 <code>recv()</code> 时，内核通常将数据复制到用户缓冲区。</p>
+<p>这里描述的是普通 TCP Socket 的代表性路径，而不是所有 Linux 网络收发方式。TSO、GRO、校验和卸载、<code>MSG_ZEROCOPY</code> 等机制已经能够减少其中部分开销，但并没有改变常规 TCP Socket 以主机协议栈为核心的通信模型。</p>
+<h3 id="1-2-传统网络通信的主要开销"><a href="#1-2-传统网络通信的主要开销" class="headerlink" title="1.2 传统网络通信的主要开销"></a>1.2 传统网络通信的主要开销</h3><table>
+<thead>
+<tr>
+<th>开销</th>
+<th>产生原因</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>数据拷贝</td>
+<td>数据在用户缓冲区与内核缓冲区之间传递</td>
+</tr>
+<tr>
+<td>协议栈处理</td>
+<td>TCP&#x2F;IP、Socket、路由及相关数据结构的处理</td>
+</tr>
+<tr>
+<td>系统调用</td>
+<td>应用程序通过内核接口提交或获取数据</td>
+</tr>
+<tr>
+<td>中断与调度</td>
+<td>接收处理、任务唤醒、等待与调度可能引入额外时延</td>
+</tr>
+<tr>
+<td>内存访问</td>
+<td>数据拷贝、描述符及协议状态访问占用内存带宽和缓存</td>
+</tr>
+</tbody></table>
+<p>需要注意，系统调用导致的是用户态与内核态的切换，并不一定导致进程上下文切换；现代网卡也不是每收到一个报文就产生一次中断。</p>
+<p>以 400Gbps 网络为例，理论上的比特速率换算为字节速率是 50GB&#x2F;s。如果假设实际有效数据达到 50GB&#x2F;s，并且每字节都需要一次 CPU 内存复制，那么这次复制在逻辑上需要读取 50GB&#x2F;s、写入 50GB&#x2F;s，共计 100GB&#x2F;s 的数据访问量。实际 DRAM 流量还取决于缓存、写分配和具体拷贝实现；网络有效载荷速率也会低于原始线速换算值。</p>
+<p>在这种场景下，一个自然的问题是：既然网卡已经具备 DMA 能力，能不能让网卡直接读取发送端应用程序的内存，并将数据直接放入接收端应用程序的内存，同时尽可能不让 CPU 参与中间的协议处理？</p>
+<p>这正是 RDMA 试图解决的问题。</p>
+<h2 id="2-从-DMA-到-RDMA"><a href="#2-从-DMA-到-RDMA" class="headerlink" title="2. 从 DMA 到 RDMA"></a>2. 从 DMA 到 RDMA</h2><h3 id="2-1-什么是-DMA？"><a href="#2-1-什么是-DMA？" class="headerlink" title="2.1 什么是 DMA？"></a>2.1 什么是 DMA？</h3><p>DMA（Direct Memory Access，直接内存访问）是一种允许硬件设备直接访问主机内存的机制。</p>
+<p>以 PCIe 网卡为例，驱动首先准备好数据缓冲区和描述符，将对应的 DMA 地址提供给硬件。随后网卡可以自行发起 DMA 读写事务，而不需要 CPU 执行指令逐字节搬运数据。</p>
+<p><img src="/images/rdma/introduction/02.png" alt="网卡通过 DMA 访问本机内存"></p>
+<p>DMA 并不是说 CPU 完全不参与，而是将实际的数据搬运交给设备。CPU 仍然需要准备资源、提交任务并处理完成状态。</p>
+<p>这里还要区分几个地址概念：应用程序使用的是虚拟地址，设备发起 DMA 时使用的是设备可访问的 DMA 地址。如果系统启用了 IOMMU，DMA 地址还可能经过地址转换，不能简单地将应用程序的虚拟地址直接写给设备作为 PCIe 访问地址。</p>
+<h3 id="2-2-什么是-RDMA？"><a href="#2-2-什么是-RDMA？" class="headerlink" title="2.2 什么是 RDMA？"></a>2.2 什么是 RDMA？</h3><p>RDMA 的全称是 Remote Direct Memory Access，即远程直接内存访问。</p>
+<p>它将直接内存访问的思想扩展到了网络通信场景：应用程序可以通过 RDMA 操作，让数据在两台主机的指定内存缓冲区之间传输。在典型的硬件 RDMA 单边操作中，远端 CPU 不需要为每一次内存访问运行接收处理程序。</p>
+<p>以 RDMA WRITE 为例：</p>
+<p><img src="/images/rdma/introduction/03.png" alt="两端 RDMA 网卡协作完成远程写入"></p>
+<p>从硬件角度看，这个过程并不是发送端网卡跨越 PCIe 总线直接寻址远端内存。实际发生的是两次本地设备内存访问与一次网络传输：</p>
+<ul>
+<li>发送端网卡读取本地主机中的数据。</li>
+<li>发送端网卡生成网络报文，将数据和远端访问所需的信息发送出去。</li>
+<li>接收端网卡解析报文并校验访问权限，再将数据写入其所在主机的目标内存。</li>
+</ul>
+<p>因此，可以把 RDMA WRITE 理解为由两端 RDMA 设备协同实现的一次跨主机内存写入。</p>
+<p>RDMA READ 则反过来，由发起端请求远端网卡读取其主机内存，再将数据返回到发起端指定的缓冲区。</p>
+<h2 id="3-RDMA-的三个核心设计思想"><a href="#3-RDMA-的三个核心设计思想" class="headerlink" title="3. RDMA 的三个核心设计思想"></a>3. RDMA 的三个核心设计思想</h2><p>RDMA 的性能优势通常来自三个相互关联但并不等价的机制：内核旁路、零拷贝和硬件协议卸载。</p>
+<h3 id="3-1-内核旁路（Kernel-Bypass）"><a href="#3-1-内核旁路（Kernel-Bypass）" class="headerlink" title="3.1 内核旁路（Kernel Bypass）"></a>3.1 内核旁路（Kernel Bypass）</h3><p>在传统 Socket 模型中，应用程序通常需要通过系统调用进入内核网络协议栈。</p>
+<p>在典型的用户态硬件 RDMA 实现中，操作系统和驱动在初始化阶段创建通信资源，将用户态可以访问的工作队列、完成队列及必要的设备通知区域建立好。之后，用户态库可以直接提交工作请求，并读取完成状态，而不必为每一次数据传输进入内核网络协议栈。[1][2]</p>
+<p><img src="/images/rdma/introduction/04.png" alt="TCP 与用户态硬件 RDMA 的数据路径对比"></p>
+<p>内核旁路旁路的是正常数据传输中的内核软件处理路径，而不是操作系统本身。设备打开、内存注册、资源创建、权限检查和异常处理等仍然离不开内核。内核态 RDMA 使用者以及软件实现的 RDMA，也不完全符合这张用户态硬件快路径示意图。</p>
+<h3 id="3-2-零拷贝（Zero-Copy）"><a href="#3-2-零拷贝（Zero-Copy）" class="headerlink" title="3.2 零拷贝（Zero Copy）"></a>3.2 零拷贝（Zero Copy）</h3><p>在普通 TCP Socket 收发路径中，应用程序的数据通常需要经过用户缓冲区与内核缓冲区之间的复制。</p>
+<p>RDMA 通过内存注册等机制，让设备能够访问应用程序为通信准备的缓冲区。在常规非 Inline 的硬件 RDMA WRITE 中，发送端设备直接读取本地数据缓冲区，接收端设备直接将数据写入目标缓冲区，避免了中间的 CPU 数据复制。</p>
+<p>这里的零拷贝并不是指数据完全没有移动。数据依然要经过主机内存、设备、网络以及远端设备。它主要强调避免额外的主机 CPU 内存复制。</p>
+<p>例如，Inline 发送可能将小消息复制进工作队列；应用程序也可能为了业务处理而主动复制数据。这些并不意味着 RDMA 的零拷贝机制失效。</p>
+<h3 id="3-3-硬件协议卸载（Transport-Offload）"><a href="#3-3-硬件协议卸载（Transport-Offload）" class="headerlink" title="3.3 硬件协议卸载（Transport Offload）"></a>3.3 硬件协议卸载（Transport Offload）</h3><p>仅仅让网卡直接访问用户缓冲区，还不足以构成典型的硬件 RDMA 通信。RDMA 设备还需要理解通信请求，并具备相应的传输协议处理能力。</p>
+<p>对于支持 RoCEv2 可靠连接（RC，Reliable Connection）的 RDMA 网卡，正常数据路径中的很多工作可以由设备完成，包括：</p>
+<ul>
+<li>解析应用程序提交的通信请求；</li>
+<li>将较大的消息分段，并生成相应的网络报文；</li>
+<li>管理报文序列号、确认和重传；</li>
+<li>根据访问地址及访问密钥定位并检查目标内存；</li>
+<li>执行数据的 DMA 读写，并记录操作完成状态。</li>
+</ul>
+<p>不同传输服务的可靠性能力并不相同，也并不是所有控制逻辑都由硬件完成。具体的拥塞控制算法和实现方式还取决于设备与网络配置。</p>
+<p>通过这些机制，CPU 可以将更多计算资源留给业务逻辑，而不是持续处理网络报文。</p>
+<h2 id="4-RDMA-网卡如何知道要访问哪一块内存？"><a href="#4-RDMA-网卡如何知道要访问哪一块内存？" class="headerlink" title="4. RDMA 网卡如何知道要访问哪一块内存？"></a>4. RDMA 网卡如何知道要访问哪一块内存？</h2><p>既然 RDMA 允许设备访问应用程序的内存，那么接下来必须解决两个问题：如何找到目标内存，以及如何确保访问合法。</p>
+<h3 id="4-1-内存注册"><a href="#4-1-内存注册" class="headerlink" title="4.1 内存注册"></a>4.1 内存注册</h3><p>应用程序通常不能随意提供一个虚拟地址，就让 RDMA 网卡永久访问它。通信前需要将一段内存注册为 MR（Memory Region，内存区域）。</p>
+<p>对于常规的用户态内存注册，内核和驱动通常需要完成页固定、DMA 映射以及设备侧地址转换与访问权限信息的建立。支持按需分页（ODP）等特性的注册方式存在差异，不能认为所有 MR 都必须在注册时固定全部物理页。</p>
+<p>注册完成后，应用程序获得相应的访问密钥：</p>
 <table>
 <thead>
 <tr>
+<th>名称</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>lkey</code>（Local Key）</td>
+<td>用于本地工作请求中指定缓冲区的访问检查</td>
+</tr>
+<tr>
+<td><code>rkey</code>（Remote Key）</td>
+<td>用于远端发起 RDMA READ、WRITE 或原子操作时的访问检查</td>
+</tr>
+</tbody></table>
+<p>以 WRITE 为例，发起端除了需要知道本地数据存放在哪里，还要获得远端允许访问的地址与有效的 <code>rkey</code>。这些信息通常由应用程序在初始化或控制消息交换阶段传递。</p>
+<p>远端网卡需要检查密钥有效性、访问范围和相应权限等条件，而不是对任意地址执行写入。内存注册和访问授权的接口细节可参考 libibverbs 的 <code>ibv_reg_mr()</code> 文档。[3]</p>
+<h3 id="4-2-工作请求与完成通知"><a href="#4-2-工作请求与完成通知" class="headerlink" title="4.2 工作请求与完成通知"></a>4.2 工作请求与完成通知</h3><p>普通网卡需要通过描述符了解待发送数据的位置，RDMA 网卡也需要一种机制来接收应用程序的任务。</p>
+<p>应用程序提交一个 WR（Work Request，工作请求），用户态库在典型硬件实现中将其转换为设备能够理解的 WQE（Work Queue Element），写入工作队列，并通过 Doorbell 等机制通知硬件。设备执行任务后，可按操作类型和完成通知配置生成 CQE（Completion Queue Element），供应用程序获取执行结果。</p>
+<p><img src="/images/rdma/introduction/05.png" alt="工作请求、工作队列、Doorbell 与完成队列"></p>
+<p>这与普通网卡的描述符队列存在相似之处，但 RDMA 工作请求表达的是更高层的通信操作，例如读取远端内存、写入远端内存，或者向远端通信端点发送一条消息。</p>
+<p>QP、CQ、MR、WQE 等对象如何组织，以及 Doorbell 具体如何通知硬件，将在第三篇详细展开。</p>
+<h2 id="5-RDMA-的基本通信操作"><a href="#5-RDMA-的基本通信操作" class="headerlink" title="5. RDMA 的基本通信操作"></a>5. RDMA 的基本通信操作</h2><p>RDMA 不仅支持直接读写远端内存，也提供消息收发与原子操作。为了方便说明，以下以 InfiniBand Verbs 的可靠连接 RC 模型为例；并非所有传输类型都支持这些操作。[4]</p>
+<h3 id="5-1-SEND-RECV：双边消息通信"><a href="#5-1-SEND-RECV：双边消息通信" class="headerlink" title="5.1 SEND &#x2F; RECV：双边消息通信"></a>5.1 SEND &#x2F; RECV：双边消息通信</h3><p>SEND &#x2F; RECV 与传统消息收发方式最为接近。</p>
+<p>接收端需要预先提交 RECV 请求，描述用于接收数据的缓冲区。发送端提交 SEND 请求后，发送端网卡发送消息，接收端网卡将消息放入对应的接收缓冲区，并生成接收完成通知。</p>
+<p><img src="/images/rdma/introduction/06.png" alt="SEND 与 RECV 的通信时序"></p>
+<p>发送端不需要知道接收缓冲区的具体地址，也不需要该缓冲区的 <code>rkey</code>。最终放到哪里，由接收端事先提交的 RECV 请求决定。</p>
+<p>如果没有可用的接收请求，RC SEND 可能遇到 RNR（Receiver Not Ready）。不过，接收端 CPU 无需在报文到来时立即运行接收函数，RECV 可以提前批量提交。</p>
+<h3 id="5-2-RDMA-WRITE：写入远端内存"><a href="#5-2-RDMA-WRITE：写入远端内存" class="headerlink" title="5.2 RDMA WRITE：写入远端内存"></a>5.2 RDMA WRITE：写入远端内存</h3><p>WRITE 是典型的单边操作。假设服务器 A 要将一段数据写入服务器 B 的内存，B 预先注册目标缓冲区，并向 A 提供远端地址与 <code>rkey</code>。</p>
+<p>A 提交 WRITE 请求后，其 RDMA 网卡读取本地数据并发送，B 的网卡验证访问权限并写入目标区域。普通 WRITE 不需要 B 为这次操作提交 RECV，也不会为 B 生成对应的接收 CQE。</p>
+<p><img src="/images/rdma/introduction/07.png" alt="普通 RDMA WRITE 的通信时序"></p>
+<p>如果希望远端应用程序能够感知写入事件，可以设计额外的通知机制，例如独立控制消息，或者使用 WRITE WITH IMMEDIATE。后者需要远端预先准备 RECV 请求，并会生成接收完成；但有效负载仍写入 WRITE 指定的远端内存，而不是 RECV 缓冲区。</p>
+<h3 id="5-3-RDMA-READ：读取远端内存"><a href="#5-3-RDMA-READ：读取远端内存" class="headerlink" title="5.3 RDMA READ：读取远端内存"></a>5.3 RDMA READ：读取远端内存</h3><p>READ 同样属于单边操作，但数据方向与 WRITE 相反。服务器 A 提交 READ 请求，提供远端地址、<code>rkey</code>、读取长度和本地接收数据的缓冲区。</p>
+<p>服务器 B 的网卡解析请求并读取目标内存，将数据作为响应返回给 A。A 的网卡再将响应数据写入本地指定缓冲区。</p>
+<p><img src="/images/rdma/introduction/08.png" alt="RDMA READ 的请求与响应时序"></p>
+<p>远端无需提交 RECV，也无需在每次读取时运行应用程序逻辑。与 WRITE 不同的是，READ 必须先发送读取请求，再由远端返回数据，因此两者的性能特征并不完全相同。</p>
+<h3 id="5-4-Atomic：远端原子操作"><a href="#5-4-Atomic：远端原子操作" class="headerlink" title="5.4 Atomic：远端原子操作"></a>5.4 Atomic：远端原子操作</h3><p>支持原子操作的设备还可以对远端指定位置执行不可分割的读-改-写操作。常见的标准 Verbs 原子操作包括：</p>
+<ul>
+<li>Fetch and Add（FAA）：读取旧值并执行加法，返回旧值。</li>
+<li>Compare and Swap（CAS）：比较当前值与期望值，相等时更新，并返回旧值。</li>
+</ul>
+<p>这类操作可用于分布式计数器、同步和锁等场景。标准操作通常面向满足对齐要求的 64 位对象，并受设备能力、传输类型与原子性作用范围限制。它们并不意味着任意长度的远端内存都支持原子更新。</p>
+<h3 id="5-5-单边操作与双边操作的区别"><a href="#5-5-单边操作与双边操作的区别" class="headerlink" title="5.5 单边操作与双边操作的区别"></a>5.5 单边操作与双边操作的区别</h3><table>
+<thead>
+<tr>
 <th>操作</th>
-<th>数据如何流动</th>
-<th>目标缓冲区如何确定</th>
+<th>数据方向（以 A 为发起端）</th>
+<th>B 是否需要 RECV</th>
+<th>A 是否需要 B 的远端地址及 rkey</th>
+<th>B 是否产生接收完成</th>
 </tr>
 </thead>
 <tbody><tr>
 <td>SEND &#x2F; RECV</td>
-<td>发送端把消息交给接收端</td>
-<td>接收端提前投递接收请求，提供本地缓冲区</td>
+<td>A → B</td>
+<td>是</td>
+<td>否</td>
+<td>是</td>
 </tr>
 <tr>
 <td>RDMA WRITE</td>
-<td>将本地数据写入远端内存</td>
-<td>发起端指定已获授权的远端地址</td>
+<td>A → B</td>
+<td>否</td>
+<td>是</td>
+<td>否</td>
+</tr>
+<tr>
+<td>WRITE WITH IMMEDIATE</td>
+<td>A → B</td>
+<td>是</td>
+<td>是</td>
+<td>是</td>
 </tr>
 <tr>
 <td>RDMA READ</td>
-<td>将远端内存的数据读回本地</td>
-<td>发起端指定已获授权的远端地址</td>
+<td>B → A</td>
+<td>否</td>
+<td>是</td>
+<td>否</td>
 </tr>
 <tr>
 <td>Atomic</td>
-<td>对远端内存执行设备支持的原子操作</td>
-<td>发起端指定远端地址与操作参数</td>
+<td>A 发起，B 更新，旧值返回 A</td>
+<td>否</td>
+<td>是</td>
+<td>否</td>
 </tr>
 </tbody></table>
-<p>SEND &#x2F; RECV 通常称为<strong>双边操作</strong>。发送端提交发送请求，接收端则提前准备接收请求，说明消息到达后可以写入哪些缓冲区。发送端不需要知道接收缓冲区的具体地址。</p>
-<p>普通 RDMA READ &#x2F; WRITE 通常称为<strong>单边操作</strong>。远端应用提前完成资源准备和授权后，不需要为每一次操作再投递一个匹配的接收请求。发起端可以在请求中指定远端内存位置，由两端网卡完成数据传输。</p>
-<p>“单边”说的是应用参与方式。远端网卡仍然需要处理报文、检查权限并访问内存，远端应用也仍然需要管理数据的生命周期与业务同步。</p>
-<p>Atomic 则用于执行设备支持的原子读改写，例如 Compare and Swap、Fetch and Add。它不意味着可以把任意一段远端业务逻辑交给网卡执行。</p>
-<p>这些操作与传输模式之间存在支持关系，设备能力也会影响可用操作，具体可参考 <a target="_blank" rel="noopener" href="https://networking-docs.nvidia.com/doca/archive/3-6-0/rdma-aware-networks-programming-guide">RDMA 编程指南中的操作与传输模式说明</a>。第三篇再结合具体对象展开。</p>
-<h2 id="五、一次-RDMA-WRITE-是怎样完成的"><a href="#五、一次-RDMA-WRITE-是怎样完成的" class="headerlink" title="五、一次 RDMA WRITE 是怎样完成的"></a>五、一次 RDMA WRITE 是怎样完成的</h2><p>假设 A 要把本地的 4 KiB 数据写入 B 的一块缓冲区。以已经建立好可靠连接的普通 RDMA WRITE 为例，可以把过程分成准备与传输两个阶段。</p>
-<h3 id="1-先准备通信资源和内存"><a href="#1-先准备通信资源和内存" class="headerlink" title="1. 先准备通信资源和内存"></a>1. 先准备通信资源和内存</h3><p>B 分配目标缓冲区，并将它注册为设备可访问的内存区域，也就是 MR（Memory Region）。注册时需要指定允许的访问方式，例如是否允许远端写入。</p>
-<p>内存注册的作用包括建立设备访问所需的地址转换和权限信息。在常见的普通内存注册方式中，还涉及固定相关内存页、建立 DMA 映射等工作，避免设备访问期间这些内存失效。</p>
-<p>注册并不是把数据上传到网卡，也不是把一段内存无条件开放给整个网络。不同的内存注册方式还有各自的处理机制，例如按需分页 ODP，后续讨论软件栈时再展开。访问权限和注册接口可参考 <a target="_blank" rel="noopener" href="https://man7.org/linux/man-pages/man3/ibv_reg_mr.3.html">ibv_reg_mr() 手册</a>。</p>
-<p>B 还要通过双方约定的通信方式，把远端地址、可用长度和访问所需的 <code>rkey</code> 等信息告诉 A。<code>rkey</code> 是用于设备校验的访问 key，不是加密密钥。双方也要完成通信参数配置，并约定缓冲区何时可写、何时可复用。</p>
-<h3 id="2-发起端提交工作，网卡执行传输"><a href="#2-发起端提交工作，网卡执行传输" class="headerlink" title="2. 发起端提交工作，网卡执行传输"></a>2. 发起端提交工作，网卡执行传输</h3><p>A 提交一个写入请求，描述本地源数据的位置、传输长度、B 的目标地址及对应的 <code>rkey</code>。随后发生的主要工作是：</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">A 的应用提交 WRITE 请求</span><br><span class="line">          │</span><br><span class="line">          ▼</span><br><span class="line">A 的 RDMA 网卡读取本地数据并生成报文</span><br><span class="line">          │</span><br><span class="line">          ▼</span><br><span class="line">        网络传输</span><br><span class="line">          │</span><br><span class="line">          ▼</span><br><span class="line">B 的 RDMA 网卡校验目标内存访问</span><br><span class="line">          │</span><br><span class="line">          ▼</span><br><span class="line">通过 DMA 写入 B 的目标缓冲区</span><br></pre></td></tr></table></figure>
-
-<p>在这次普通 WRITE 的数据传输过程中，B 的应用不必先调用一次 <code>recv()</code>，也不需要为这次 WRITE 提供匹配的接收请求。</p>
-<h3 id="3-完成传输之后，还要考虑业务同步"><a href="#3-完成传输之后，还要考虑业务同步" class="headerlink" title="3. 完成传输之后，还要考虑业务同步"></a>3. 完成传输之后，还要考虑业务同步</h3><p>RDMA 常用异步提交方式。提交请求成功，只说明请求被接受，不代表网络传输已经完成。应用还需要按所选的完成机制确认结果，再决定何时复用缓冲区等资源。</p>
-<p>另一方面，<strong>普通 RDMA WRITE 不会自动在 B 侧产生一个对应的接收完成通知</strong>。A 得到本次操作的成功完成，也不代表 B 的业务代码已经处理了数据，更不代表数据已经持久化到磁盘。</p>
-<p>因此，实际应用还需要约定通知和同步方式。例如，WRITE WITH IMMEDIATE 可以提供接收侧通知语义，但它对接收资源的要求也与普通 WRITE 不同。第一篇先记住：数据传输完成、应用开始处理和业务处理完成，是需要分别考虑的事情。</p>
-<h2 id="六、InfiniBand、RoCE-和-iWARP-是什么关系"><a href="#六、InfiniBand、RoCE-和-iWARP-是什么关系" class="headerlink" title="六、InfiniBand、RoCE 和 iWARP 是什么关系"></a>六、InfiniBand、RoCE 和 iWARP 是什么关系</h2><p>RDMA 描述的是一类通信能力和访问模型。它可以通过不同的网络技术实现，常见的有 InfiniBand、RoCE 和 iWARP。</p>
+<p>表中的接收完成指正常操作对应的接收 CQE，不包括异常事件等其他通知。发起端成功提交 WR 与操作真正完成也是两个不同阶段；应用程序需要遵守相应的完成语义，才能安全地复用缓冲区。[4][5]</p>
+<p>RDMA 的单边操作并不是说远端完全不用参与，而是将远端的参与集中到资源准备和后续业务处理阶段，避免每条 READ 或 WRITE 都需要远端 CPU 处理。</p>
+<p>此外，本地收到成功的 WRITE 完成，不代表远端应用程序已经处理了数据，更不代表数据已经持久化到磁盘。多个操作之间的顺序、可见性、并发同步等问题，需要应用程序结合传输和平台语义正确处理。</p>
+<h2 id="6-RDMA-是技术，RoCEv2-是实现方式"><a href="#6-RDMA-是技术，RoCEv2-是实现方式" class="headerlink" title="6. RDMA 是技术，RoCEv2 是实现方式"></a>6. RDMA 是技术，RoCEv2 是实现方式</h2><p>RDMA 并不等同于某一种网络协议。目前常见的 RDMA 网络技术包括 InfiniBand、RoCE 和 iWARP。[6]</p>
 <table>
 <thead>
 <tr>
 <th>技术</th>
-<th>使用的网络与承载方式</th>
-<th>入门时需要记住的区别</th>
+<th>底层网络</th>
+<th>是否支持 IP 路由</th>
+<th>传输特点</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>InfiniBand</td>
-<td>使用 InfiniBand 网络体系</td>
-<td>有自己的链路、交换和网络管理机制</td>
+<td>InfiniBand（IB）</td>
+<td>InfiniBand 网络</td>
+<td>不采用普通 IP 路由承载原生 RDMA</td>
+<td>原生 IB 传输体系</td>
 </tr>
 <tr>
 <td>RoCEv1</td>
-<td>在以太网上承载 InfiniBand 传输</td>
-<td>原生报文不能通过普通 IP 路由跨三层转发</td>
+<td>二层以太网</td>
+<td>否</td>
+<td>在以太网上承载 IB 传输语义</td>
 </tr>
 <tr>
 <td>RoCEv2</td>
-<td>使用 IP &#x2F; UDP 封装承载 InfiniBand 传输</td>
-<td>可以利用 IP 路由进行转发</td>
+<td>UDP&#x2F;IP&#x2F;以太网</td>
+<td>是</td>
+<td>在 UDP&#x2F;IP 上承载 IB 传输层报文</td>
 </tr>
 <tr>
 <td>iWARP</td>
-<td>基于 TCP&#x2F;IP 的 RDMA 协议族</td>
-<td>利用 TCP 提供可靠传输能力</td>
+<td>通常为 TCP&#x2F;IP&#x2F;以太网</td>
+<td>是</td>
+<td>通过 RDMAP、DDP 等机制在 TCP 等可靠传输之上实现 RDMA</td>
 </tr>
 </tbody></table>
-<p>RoCE 的全称是 RDMA over Converged Ethernet。RoCEv2 让 RDMA 能够运行在可路由的以太网&#x2F;IP 网络上，是后续文章的主要讨论对象。两代 RoCE 的承载差异可参考 <a target="_blank" rel="noopener" href="https://networking-docs.nvidia.com/doca/archive/3-6-0/rdma-over-converged-ethernet">RoCE 官方文档</a>。</p>
-<p>这里有两个容易混淆的地方。</p>
-<p>首先，RoCEv2 使用 UDP 封装，不意味着应用通过普通 UDP socket 就能完成 RDMA，也不意味着 RC 的可靠性由 UDP 提供。RDMA 设备还需要处理 UDP 内部的传输协议与连接状态。</p>
-<p>其次，支持三层路由不代表只要 IP 可达，就自然具备良好的 RDMA 性能。实际部署还要处理队列、拥塞、丢包与流量隔离等问题。PFC、ECN 等机制的作用与取舍，将放在第二篇结合 RoCEv2 讨论。</p>
-<p>Linux 上，应用通常通过 verbs 接口使用这些设备。统一的编程接口可以减少应用对设备细节的依赖，但不同承载协议并不会因此自动互通。相关用户态库由 <a target="_blank" rel="noopener" href="https://github.com/linux-rdma/rdma-core">rdma-core 项目</a>提供，第四篇会进一步梳理它与内核、驱动之间的调用关系。</p>
-<h2 id="七、RDMA-适合什么场景，又带来了什么成本"><a href="#七、RDMA-适合什么场景，又带来了什么成本" class="headerlink" title="七、RDMA 适合什么场景，又带来了什么成本"></a>七、RDMA 适合什么场景，又带来了什么成本</h2><p>RDMA 对通信成本敏感的场景很有吸引力，例如高性能计算中的节点通信、分布式存储的数据传输，以及分布式训练中的数据交换。它希望减少的是传输过程中的 CPU 工作与额外复制，让系统更有效地使用网络和计算资源。</p>
-<p>不过，性能收益取决于实际负载。消息大小、批处理方式、NUMA 布局、内存注册策略、队列使用方式和网络拥塞，都可能影响结果，不能仅凭“支持 RDMA”就推导出固定的延迟或提升比例。</p>
-<p>获得这些能力，也需要付出相应的工程成本：</p>
-<ul>
-<li><strong>硬件与网络支持</strong>：生产中的硬件卸载需要相应网卡，并按承载方式准备和配置网络。</li>
-<li><strong>资源管理</strong>：应用要维护已注册内存与通信队列，正确处理资源的创建、复用和释放。</li>
-<li><strong>异步编程与同步</strong>：需要区分请求提交、设备完成和业务完成，处理并发访问与缓冲区生命周期。</li>
-<li><strong>错误处理和排障</strong>：连接异常、访问权限错误、资源耗尽与网络拥塞，都需要明确的处理方式。</li>
-</ul>
-<p>CPU 也没有从系统中消失。应用仍然需要生成数据、提交请求、处理完成结果并执行业务逻辑；如果持续轮询完成队列，还可能占用一个 CPU 核心的大量时间。RDMA 的价值在于改变这些工作的分配，使 CPU 更少参与逐包处理和额外的数据搬运。</p>
-<p>另外，Linux 也有 Soft-RoCE 等软件实现，可以用于学习和功能验证，但不能把它们的 CPU 开销与性能表现等同于硬件 RDMA 卸载。</p>
-<h2 id="八、下一篇：从内存操作走向网络报文"><a href="#八、下一篇：从内存操作走向网络报文" class="headerlink" title="八、下一篇：从内存操作走向网络报文"></a>八、下一篇：从内存操作走向网络报文</h2><p>现在已经可以把一次 RDMA 通信看成三部分的协作：应用提前准备内存与通信资源，网卡执行传输和内存访问，应用再根据完成结果与同步约定使用数据。</p>
-<p>接下来需要理解的是，这些工作在网络上究竟如何表达：一次 WRITE 会生成什么报文？远端地址和访问 key 放在哪里？数据如何分段，接收端又如何确认和处理重传？</p>
-<p>第二篇将进入 <strong>RoCEv2 协议</strong>，沿着报文封装和传输过程，把这些问题逐步展开。</p>
+<p>对于 RoCEv2，可以先记住一个简化的封装关系：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">+----------+----------+----------+--------------------+---------+------+</span><br><span class="line">| Ethernet | IP       | UDP      | IB 传输层相关报头  | Payload | ICRC |</span><br><span class="line">+----------+----------+----------+--------------------+---------+------+</span><br></pre></td></tr></table></figure>
+
+<p>RoCEv2 使用 UDP&#x2F;IP 封装并不意味着它的所有传输服务都不可靠。对于 RC 连接，确认和重传等可靠性机制由其自身的传输层提供，而不是由 TCP 提供。</p>
+<p>在工程实践中，RoCE 网络常使用 PFC、ECN 等机制控制拥塞和降低丢包对性能的影响。但 PFC 不是 RDMA 的通用定义，也不是所有 RoCE 部署都必须使用的唯一方案。</p>
+<p>下一篇将重点介绍 RoCEv2 为什么这样封装，以及不同操作的报文如何构成完整的通信过程。</p>
+<h2 id="7-RDMA-与-DPDK、AF-XDP-有什么区别？"><a href="#7-RDMA-与-DPDK、AF-XDP-有什么区别？" class="headerlink" title="7. RDMA 与 DPDK、AF_XDP 有什么区别？"></a>7. RDMA 与 DPDK、AF_XDP 有什么区别？</h2><p>了解 DPDK 或 AF_XDP 后，很容易产生一个疑问：它们同样能够减少协议栈处理和数据复制，为什么还需要 RDMA？</p>
+<p>核心区别不在于谁更接近硬件，而在于它们向应用程序提供的抽象不同。</p>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>普通 TCP Socket</th>
+<th>DPDK &#x2F; AF_XDP Zero Copy</th>
+<th>典型硬件 RDMA</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>应用程序处理的对象</td>
+<td>TCP 字节流</td>
+<td>网络报文</td>
+<td>消息或远端内存操作</td>
+</tr>
+<tr>
+<td>数据路径</td>
+<td>内核网络协议栈</td>
+<td>DPDK 用户态轮询驱动；AF_XDP 仍涉及内核及驱动路径</td>
+<td>用户态提交操作，设备处理正常数据路径</td>
+</tr>
+<tr>
+<td>数据放置</td>
+<td>通常由协议栈和 Socket 缓冲区组织</td>
+<td>放入预先提供的报文缓冲区</td>
+<td>按接收请求或远端指定内存位置放置</td>
+</tr>
+<tr>
+<td>可靠传输</td>
+<td>内核 TCP 实现</td>
+<td>使用者或上层协议实现，视卸载能力而定</td>
+<td>RC 等可靠服务由 RDMA 传输层提供</td>
+</tr>
+<tr>
+<td>远端 READ &#x2F; WRITE 语义</td>
+<td>无原生接口</td>
+<td>无原生接口，需要构建上层协议</td>
+<td>原生支持（取决于传输类型）</td>
+</tr>
+</tbody></table>
+<p>以 AF_XDP Zero Copy 为例，应用程序可提供 UMEM 缓冲区，并通过共享 Ring 与内核&#x2F;驱动交换缓冲区所有权。网卡可以直接 DMA 写入 UMEM，应用程序则获取收到的报文。[7]</p>
+<p>RDMA WRITE 的关键差异在于：远端网卡不是简单地将报文交给应用程序，再由应用程序解析并搬运有效载荷，而是根据请求所携带的远端地址和访问密钥，直接将有效载荷放置到预先授权的目标区域。</p>
+<p>因此，DPDK 和 AF_XDP 主要提供高效的报文 I&#x2F;O 能力，RDMA 则提供更高层的消息和远端内存访问能力。这些技术并不是完全互斥的替代关系，选择取决于业务需要的是灵活的报文处理，还是高效的跨主机数据传输。</p>
+<h2 id="8-RDMA-的性能优势与代价"><a href="#8-RDMA-的性能优势与代价" class="headerlink" title="8. RDMA 的性能优势与代价"></a>8. RDMA 的性能优势与代价</h2><h3 id="8-1-为什么-RDMA-能够降低时延？"><a href="#8-1-为什么-RDMA-能够降低时延？" class="headerlink" title="8.1 为什么 RDMA 能够降低时延？"></a>8.1 为什么 RDMA 能够降低时延？</h3><p>一次网络操作的时延，可以粗略分解为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">总时延 ≈ 本地提交开销 + 本地设备处理开销</span><br><span class="line">       + 网络传输及排队时延 + 远端设备处理开销</span><br><span class="line">       + 操作所需的响应路径与完成处理开销</span><br></pre></td></tr></table></figure>
+
+<p>不同操作所包含的阶段不同，部分阶段也可能发生重叠。RDMA 主要通过缩短主机软件处理路径、减少数据复制和调度依赖，降低主机侧开销。对于小消息通信，这些固定开销所占的比例通常更加明显。</p>
+<p>但 RDMA 无法消除网络传播时延、交换机排队、PCIe 访问或设备内部处理开销。不能脱离报文大小、拓扑、设备、NUMA、轮询方式等条件，给出一个对所有系统都成立的时延值。</p>
+<h3 id="8-2-为什么-RDMA-有利于提高吞吐和降低-CPU-开销？"><a href="#8-2-为什么-RDMA-有利于提高吞吐和降低-CPU-开销？" class="headerlink" title="8.2 为什么 RDMA 有利于提高吞吐和降低 CPU 开销？"></a>8.2 为什么 RDMA 有利于提高吞吐和降低 CPU 开销？</h3><p>对于大消息传输，硬件可以根据工作请求自主读取数据、分段并发送。应用程序还可以批量提交多个请求，保持足够的未完成操作，以覆盖网络往返与设备处理时延。</p>
+<p>更少的数据复制可以降低主机内存带宽消耗，更少的逐包软件处理可以减少 CPU 开销。这使 RDMA 特别适合高速网络下的持续数据交换。</p>
+<p>不过，低 CPU 开销不等于零 CPU 开销。例如忙轮询 CQ 的线程可能长期占用一个 CPU 核心；注册内存、生成 WQE、回收资源和业务处理也都需要计算资源。</p>
+<p>实际吞吐还受到链路协议开销、PCIe 带宽、内存带宽、消息长度、队列深度、QP 数量、拥塞与硬件资源等因素影响。RDMA 本身并不保证应用程序能够跑满网卡线速。</p>
+<h3 id="8-3-RDMA-的工程代价"><a href="#8-3-RDMA-的工程代价" class="headerlink" title="8.3 RDMA 的工程代价"></a>8.3 RDMA 的工程代价</h3><p>RDMA 将一部分复杂度从内核网络协议栈转移到了设备和应用程序。应用程序需要管理内存注册与访问授权、工作队列和完成状态，并设计通信同步机制。网络侧还需要关注拥塞、丢包以及大规模部署中的资源竞争。</p>
+<p>因此，RDMA 不是所有 TCP 应用的直接替代品。在普通 Web 服务等场景中，Socket 的通用性、生态与开发成本往往更加重要；在高性能计算、分布式存储以及大规模 AI 通信中，RDMA 的优势则更容易体现。</p>
+<h2 id="9-RDMA-的典型应用场景"><a href="#9-RDMA-的典型应用场景" class="headerlink" title="9. RDMA 的典型应用场景"></a>9. RDMA 的典型应用场景</h2><table>
+<thead>
+<tr>
+<th>场景</th>
+<th>RDMA 的价值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>高性能计算（HPC）</td>
+<td>加速节点之间的 MPI 消息交换，降低通信等待开销</td>
+</tr>
+<tr>
+<td>AI 分布式训练</td>
+<td>加速 AllReduce、AllGather 等集合通信中的数据交换</td>
+</tr>
+<tr>
+<td>分布式存储</td>
+<td>支撑 NVMe over Fabrics 的 RDMA 传输、远程存储访问及副本同步</td>
+</tr>
+<tr>
+<td>分布式数据库</td>
+<td>加速 RPC、远端数据访问、节点间复制及同步</td>
+</tr>
+</tbody></table>
+<p>在 AI 场景中，GPUDirect RDMA 等技术还可以在满足平台与设备支持条件时，使网卡直接访问 GPU 显存，减少经过主机内存的中转复制。[8]</p>
+<p>需要区分的是，RDMA 本身并不等于 GPU Direct，也不直接定义 AllReduce 算法。RDMA 提供高效的数据传输能力，集合通信库和上层应用在此基础上实现具体的通信模式与业务逻辑。</p>
+<h2 id="10-总结"><a href="#10-总结" class="headerlink" title="10. 总结"></a>10. 总结</h2><p>从传统 Socket 到 RDMA，变化的不只是数据从哪里经过，更重要的是通信任务由谁来执行，以及接收端数据最终放在哪里。</p>
+<p>传统 TCP&#x2F;IP 通信通常由主机 CPU 运行内核协议栈，组织数据缓冲区，再通过网卡完成传输。典型硬件 RDMA 则通过事先建立的内存访问权限和工作队列，让设备承担正常传输路径中的协议处理与数据搬运。</p>
+<p>RDMA 的核心可以概括为三个方面：</p>
+<ol>
+<li><strong>内核旁路</strong>：减少数据面进入内核软件路径的次数。</li>
+<li><strong>零拷贝</strong>：减少数据在主机中间缓冲区之间的额外复制。</li>
+<li><strong>硬件协议卸载</strong>：将适合设备执行的协议处理和传输任务交给 RDMA 网卡。</li>
+</ol>
+<p>而 READ、WRITE 等单边操作进一步使远端 CPU 无需逐次参与内存访问。这是 RDMA 与普通报文收发机制之间非常重要的区别。</p>
+<p>至此，我们已经建立了 RDMA 的整体工作模型。但还有一些问题没有回答：发送端如何在以太网上表达一次 WRITE？接收端如何识别对应的通信连接？一条很长的消息如何分段，丢包之后又如何重传？</p>
+<p>这些问题涉及 RDMA 的传输协议，也是下一篇《RDMA 技术详解（二）：RoCEv2 协议详解》的主要内容。</p>
+<hr>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ol>
+<li>Linux RDMA 项目：<a target="_blank" rel="noopener" href="https://github.com/linux-rdma/rdma-core/blob/master/Documentation/libibverbs.md">libibverbs 文档</a>。</li>
+<li>Linux Kernel Documentation：<a target="_blank" rel="noopener" href="https://kernel.org/doc/html/latest/driver-api/infiniband.html">InfiniBand and Remote DMA (RDMA) Interfaces</a>。</li>
+<li>rdma-core：<a target="_blank" rel="noopener" href="https://github.com/linux-rdma/rdma-core/blob/master/libibverbs/man/ibv_reg_mr.3">ibv_reg_mr(3)</a>。</li>
+<li>rdma-core：<a target="_blank" rel="noopener" href="https://github.com/linux-rdma/rdma-core/blob/master/libibverbs/man/ibv_post_send.3">ibv_post_send(3)</a>。</li>
+<li>rdma-core：<a target="_blank" rel="noopener" href="https://github.com/linux-rdma/rdma-core/blob/master/libibverbs/man/ibv_poll_cq.3">ibv_poll_cq(3)</a>。</li>
+<li>Red Hat：<a target="_blank" rel="noopener" href="https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/configuring_and_managing_networking/configuring-infiniband-and-rdma-networks">Configuring InfiniBand and RDMA networks</a>；IETF：<a target="_blank" rel="noopener" href="https://www.rfc-editor.org/info/rfc5040/">RFC 5040</a>。</li>
+<li>Linux Kernel Documentation：<a target="_blank" rel="noopener" href="https://kernel.org/doc/html/latest/networking/af_xdp.html">AF_XDP</a>。</li>
+<li>NVIDIA：<a target="_blank" rel="noopener" href="https://docs.nvidia.com/cuda/gpudirect-rdma/">GPUDirect RDMA Documentation</a>。</li>
+<li>NVIDIA：<a target="_blank" rel="noopener" href="https://networking-docs.nvidia.com/doca/archive/3-6-0/rdma-aware-networks-programming-guide">RDMA-aware Networks Programming Guide</a>。</li>
+</ol>
 
     </div>
 
@@ -517,7 +725,7 @@
 
       <!--noindex-->
       <div class="post-toc-wrap sidebar-panel">
-          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80%E3%80%81%E6%99%AE%E9%80%9A-TCP-socket-%E6%98%AF%E6%80%8E%E6%A0%B7%E4%BC%A0%E8%BE%93%E6%95%B0%E6%8D%AE%E7%9A%84"><span class="nav-number">1.</span> <span class="nav-text">一、普通 TCP socket 是怎样传输数据的</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%8C%E3%80%81%E4%BB%8E-DMA-%E7%90%86%E8%A7%A3-RDMA"><span class="nav-number">2.</span> <span class="nav-text">二、从 DMA 理解 RDMA</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%89%E3%80%81RDMA-%E6%94%B9%E5%8F%98%E4%BA%86%E5%93%AA%E4%BA%9B%E5%B7%A5%E4%BD%9C"><span class="nav-number">3.</span> <span class="nav-text">三、RDMA 改变了哪些工作</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-%E9%9B%B6%E6%8B%B7%E8%B4%9D%EF%BC%9A%E5%87%8F%E5%B0%91%E7%94%A8%E6%88%B7%E7%BC%93%E5%86%B2%E5%8C%BA%E4%B8%8E%E5%86%85%E6%A0%B8%E7%BC%93%E5%86%B2%E5%8C%BA%E4%B9%8B%E9%97%B4%E7%9A%84%E5%A4%8D%E5%88%B6"><span class="nav-number">3.1.</span> <span class="nav-text">1. 零拷贝：减少用户缓冲区与内核缓冲区之间的复制</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-%E5%86%85%E6%A0%B8%E6%97%81%E8%B7%AF%EF%BC%9A%E5%B8%B8%E8%A7%81%E6%95%B0%E6%8D%AE%E5%BF%AB%E8%B7%AF%E5%BE%84%E5%8F%AF%E4%BB%A5%E7%9B%B4%E6%8E%A5%E5%9C%A8%E7%94%A8%E6%88%B7%E6%80%81%E6%89%A7%E8%A1%8C"><span class="nav-number">3.2.</span> <span class="nav-text">2. 内核旁路：常见数据快路径可以直接在用户态执行</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-%E5%8D%8F%E8%AE%AE%E5%8D%B8%E8%BD%BD%EF%BC%9A%E8%AE%A9%E7%BD%91%E5%8D%A1%E6%89%BF%E6%8B%85%E6%9B%B4%E5%A4%9A%E4%BC%A0%E8%BE%93%E5%B7%A5%E4%BD%9C"><span class="nav-number">3.3.</span> <span class="nav-text">3. 协议卸载：让网卡承担更多传输工作</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%9B%E3%80%81RDMA-%E5%8F%AF%E4%BB%A5%E5%81%9A%E5%93%AA%E4%BA%9B%E6%93%8D%E4%BD%9C"><span class="nav-number">4.</span> <span class="nav-text">四、RDMA 可以做哪些操作</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%94%E3%80%81%E4%B8%80%E6%AC%A1-RDMA-WRITE-%E6%98%AF%E6%80%8E%E6%A0%B7%E5%AE%8C%E6%88%90%E7%9A%84"><span class="nav-number">5.</span> <span class="nav-text">五、一次 RDMA WRITE 是怎样完成的</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-%E5%85%88%E5%87%86%E5%A4%87%E9%80%9A%E4%BF%A1%E8%B5%84%E6%BA%90%E5%92%8C%E5%86%85%E5%AD%98"><span class="nav-number">5.1.</span> <span class="nav-text">1. 先准备通信资源和内存</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-%E5%8F%91%E8%B5%B7%E7%AB%AF%E6%8F%90%E4%BA%A4%E5%B7%A5%E4%BD%9C%EF%BC%8C%E7%BD%91%E5%8D%A1%E6%89%A7%E8%A1%8C%E4%BC%A0%E8%BE%93"><span class="nav-number">5.2.</span> <span class="nav-text">2. 发起端提交工作，网卡执行传输</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-%E5%AE%8C%E6%88%90%E4%BC%A0%E8%BE%93%E4%B9%8B%E5%90%8E%EF%BC%8C%E8%BF%98%E8%A6%81%E8%80%83%E8%99%91%E4%B8%9A%E5%8A%A1%E5%90%8C%E6%AD%A5"><span class="nav-number">5.3.</span> <span class="nav-text">3. 完成传输之后，还要考虑业务同步</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%AD%E3%80%81InfiniBand%E3%80%81RoCE-%E5%92%8C-iWARP-%E6%98%AF%E4%BB%80%E4%B9%88%E5%85%B3%E7%B3%BB"><span class="nav-number">6.</span> <span class="nav-text">六、InfiniBand、RoCE 和 iWARP 是什么关系</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%83%E3%80%81RDMA-%E9%80%82%E5%90%88%E4%BB%80%E4%B9%88%E5%9C%BA%E6%99%AF%EF%BC%8C%E5%8F%88%E5%B8%A6%E6%9D%A5%E4%BA%86%E4%BB%80%E4%B9%88%E6%88%90%E6%9C%AC"><span class="nav-number">7.</span> <span class="nav-text">七、RDMA 适合什么场景，又带来了什么成本</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%AB%E3%80%81%E4%B8%8B%E4%B8%80%E7%AF%87%EF%BC%9A%E4%BB%8E%E5%86%85%E5%AD%98%E6%93%8D%E4%BD%9C%E8%B5%B0%E5%90%91%E7%BD%91%E7%BB%9C%E6%8A%A5%E6%96%87"><span class="nav-number">8.</span> <span class="nav-text">八、下一篇：从内存操作走向网络报文</span></a></li></ol></div>
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%B3%BB%E5%88%97%E6%96%87%E7%AB%A0"><span class="nav-number">1.</span> <span class="nav-text">系列文章</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#1-%E4%B8%BA%E4%BB%80%E4%B9%88%E9%9C%80%E8%A6%81-RDMA%EF%BC%9F"><span class="nav-number">2.</span> <span class="nav-text">1. 为什么需要 RDMA？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-1-%E4%BC%A0%E7%BB%9F-TCP-IP-%E7%9A%84%E6%95%B0%E6%8D%AE%E4%BC%A0%E8%BE%93%E8%BF%87%E7%A8%8B"><span class="nav-number">2.1.</span> <span class="nav-text">1.1 传统 TCP&#x2F;IP 的数据传输过程</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#1-2-%E4%BC%A0%E7%BB%9F%E7%BD%91%E7%BB%9C%E9%80%9A%E4%BF%A1%E7%9A%84%E4%B8%BB%E8%A6%81%E5%BC%80%E9%94%80"><span class="nav-number">2.2.</span> <span class="nav-text">1.2 传统网络通信的主要开销</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#2-%E4%BB%8E-DMA-%E5%88%B0-RDMA"><span class="nav-number">3.</span> <span class="nav-text">2. 从 DMA 到 RDMA</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#2-1-%E4%BB%80%E4%B9%88%E6%98%AF-DMA%EF%BC%9F"><span class="nav-number">3.1.</span> <span class="nav-text">2.1 什么是 DMA？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-2-%E4%BB%80%E4%B9%88%E6%98%AF-RDMA%EF%BC%9F"><span class="nav-number">3.2.</span> <span class="nav-text">2.2 什么是 RDMA？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#3-RDMA-%E7%9A%84%E4%B8%89%E4%B8%AA%E6%A0%B8%E5%BF%83%E8%AE%BE%E8%AE%A1%E6%80%9D%E6%83%B3"><span class="nav-number">4.</span> <span class="nav-text">3. RDMA 的三个核心设计思想</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#3-1-%E5%86%85%E6%A0%B8%E6%97%81%E8%B7%AF%EF%BC%88Kernel-Bypass%EF%BC%89"><span class="nav-number">4.1.</span> <span class="nav-text">3.1 内核旁路（Kernel Bypass）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-2-%E9%9B%B6%E6%8B%B7%E8%B4%9D%EF%BC%88Zero-Copy%EF%BC%89"><span class="nav-number">4.2.</span> <span class="nav-text">3.2 零拷贝（Zero Copy）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-3-%E7%A1%AC%E4%BB%B6%E5%8D%8F%E8%AE%AE%E5%8D%B8%E8%BD%BD%EF%BC%88Transport-Offload%EF%BC%89"><span class="nav-number">4.3.</span> <span class="nav-text">3.3 硬件协议卸载（Transport Offload）</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#4-RDMA-%E7%BD%91%E5%8D%A1%E5%A6%82%E4%BD%95%E7%9F%A5%E9%81%93%E8%A6%81%E8%AE%BF%E9%97%AE%E5%93%AA%E4%B8%80%E5%9D%97%E5%86%85%E5%AD%98%EF%BC%9F"><span class="nav-number">5.</span> <span class="nav-text">4. RDMA 网卡如何知道要访问哪一块内存？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#4-1-%E5%86%85%E5%AD%98%E6%B3%A8%E5%86%8C"><span class="nav-number">5.1.</span> <span class="nav-text">4.1 内存注册</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-2-%E5%B7%A5%E4%BD%9C%E8%AF%B7%E6%B1%82%E4%B8%8E%E5%AE%8C%E6%88%90%E9%80%9A%E7%9F%A5"><span class="nav-number">5.2.</span> <span class="nav-text">4.2 工作请求与完成通知</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#5-RDMA-%E7%9A%84%E5%9F%BA%E6%9C%AC%E9%80%9A%E4%BF%A1%E6%93%8D%E4%BD%9C"><span class="nav-number">6.</span> <span class="nav-text">5. RDMA 的基本通信操作</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#5-1-SEND-RECV%EF%BC%9A%E5%8F%8C%E8%BE%B9%E6%B6%88%E6%81%AF%E9%80%9A%E4%BF%A1"><span class="nav-number">6.1.</span> <span class="nav-text">5.1 SEND &#x2F; RECV：双边消息通信</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-2-RDMA-WRITE%EF%BC%9A%E5%86%99%E5%85%A5%E8%BF%9C%E7%AB%AF%E5%86%85%E5%AD%98"><span class="nav-number">6.2.</span> <span class="nav-text">5.2 RDMA WRITE：写入远端内存</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-3-RDMA-READ%EF%BC%9A%E8%AF%BB%E5%8F%96%E8%BF%9C%E7%AB%AF%E5%86%85%E5%AD%98"><span class="nav-number">6.3.</span> <span class="nav-text">5.3 RDMA READ：读取远端内存</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-4-Atomic%EF%BC%9A%E8%BF%9C%E7%AB%AF%E5%8E%9F%E5%AD%90%E6%93%8D%E4%BD%9C"><span class="nav-number">6.4.</span> <span class="nav-text">5.4 Atomic：远端原子操作</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-5-%E5%8D%95%E8%BE%B9%E6%93%8D%E4%BD%9C%E4%B8%8E%E5%8F%8C%E8%BE%B9%E6%93%8D%E4%BD%9C%E7%9A%84%E5%8C%BA%E5%88%AB"><span class="nav-number">6.5.</span> <span class="nav-text">5.5 单边操作与双边操作的区别</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#6-RDMA-%E6%98%AF%E6%8A%80%E6%9C%AF%EF%BC%8CRoCEv2-%E6%98%AF%E5%AE%9E%E7%8E%B0%E6%96%B9%E5%BC%8F"><span class="nav-number">7.</span> <span class="nav-text">6. RDMA 是技术，RoCEv2 是实现方式</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#7-RDMA-%E4%B8%8E-DPDK%E3%80%81AF-XDP-%E6%9C%89%E4%BB%80%E4%B9%88%E5%8C%BA%E5%88%AB%EF%BC%9F"><span class="nav-number">8.</span> <span class="nav-text">7. RDMA 与 DPDK、AF_XDP 有什么区别？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#8-RDMA-%E7%9A%84%E6%80%A7%E8%83%BD%E4%BC%98%E5%8A%BF%E4%B8%8E%E4%BB%A3%E4%BB%B7"><span class="nav-number">9.</span> <span class="nav-text">8. RDMA 的性能优势与代价</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#8-1-%E4%B8%BA%E4%BB%80%E4%B9%88-RDMA-%E8%83%BD%E5%A4%9F%E9%99%8D%E4%BD%8E%E6%97%B6%E5%BB%B6%EF%BC%9F"><span class="nav-number">9.1.</span> <span class="nav-text">8.1 为什么 RDMA 能够降低时延？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#8-2-%E4%B8%BA%E4%BB%80%E4%B9%88-RDMA-%E6%9C%89%E5%88%A9%E4%BA%8E%E6%8F%90%E9%AB%98%E5%90%9E%E5%90%90%E5%92%8C%E9%99%8D%E4%BD%8E-CPU-%E5%BC%80%E9%94%80%EF%BC%9F"><span class="nav-number">9.2.</span> <span class="nav-text">8.2 为什么 RDMA 有利于提高吞吐和降低 CPU 开销？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#8-3-RDMA-%E7%9A%84%E5%B7%A5%E7%A8%8B%E4%BB%A3%E4%BB%B7"><span class="nav-number">9.3.</span> <span class="nav-text">8.3 RDMA 的工程代价</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#9-RDMA-%E7%9A%84%E5%85%B8%E5%9E%8B%E5%BA%94%E7%94%A8%E5%9C%BA%E6%99%AF"><span class="nav-number">10.</span> <span class="nav-text">9. RDMA 的典型应用场景</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#10-%E6%80%BB%E7%BB%93"><span class="nav-number">11.</span> <span class="nav-text">10. 总结</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="nav-number">12.</span> <span class="nav-text">参考资料</span></a></li></ol></div>
       </div>
       <!--/noindex-->
 
@@ -544,7 +752,7 @@
       <div class="site-state-item site-state-tags">
             <a href="/tags/">
           
-        <span class="site-state-item-count">33</span>
+        <span class="site-state-item-count">34</span>
         <span class="site-state-item-name">标签</span></a>
       </div>
   </nav>
