@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 7.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+  </script>
+
+  <meta name="description" content="前面的 RDMA 入门系列介绍了 RDMA 的基本原理、RoCEv2 协议、资源对象、Linux 软件栈，以及流量控制与拥塞控制。从这一篇开始，我们进入 Linux 内核源码，看看这些概念在驱动中如何落地。 阅读驱动代码，首先需要找到一条能够串起各个模块的主线。本文选择从hns设备初始化入手,本文以 Linux 6.6 中的 HNS RoCE 驱动为例，从hns_roce_hw_v2_init_i">
+<meta property="og:type" content="article">
+<meta property="og:title" content="HNS RoCE驱动初始化（一）">
+<meta property="og:url" content="https://asfdd3.github.io/2026/12/15/rdma_hns_init(1)/index.html">
+<meta property="og:site_name" content="日拱一卒">
+<meta property="og:description" content="前面的 RDMA 入门系列介绍了 RDMA 的基本原理、RoCEv2 协议、资源对象、Linux 软件栈，以及流量控制与拥塞控制。从这一篇开始，我们进入 Linux 内核源码，看看这些概念在驱动中如何落地。 阅读驱动代码，首先需要找到一条能够串起各个模块的主线。本文选择从hns设备初始化入手,本文以 Linux 6.6 中的 HNS RoCE 驱动为例，从hns_roce_hw_v2_init_i">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-15T14:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-14T16:11:51.561Z">
+<meta property="article:author" content="zhangm">
+<meta property="article:tag" content="RDMA">
+<meta property="article:tag" content="RoCEv2">
+<meta name="twitter:card" content="summary">
+
+<link rel="canonical" href="https://asfdd3.github.io/2026/12/15/rdma_hns_init(1)/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+
+  <title>HNS RoCE驱动初始化（一） | 日拱一卒</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">日拱一卒</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-about">
+
+    <a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a>
+
+  </li>
+        <li class="menu-item menu-item-categories">
+
+    <a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocapitalize="off"
+           placeholder="搜索..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div id="search-result">
+  <div id="no-result">
+    <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+  <a role="button" class="book-mark-link book-mark-link-fixed"></a>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post posts-expand">
+            
+
+    
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2026/12/15/rdma_hns_init(1)/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="zhangm">
+      <meta itemprop="description" content="协议栈源码学习">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="日拱一卒">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          HNS RoCE驱动初始化（一）
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">发表于</span>
+              
+
+              <time title="创建时间：2026-12-15 22:00:00 / 修改时间：00:11:51" itemprop="dateCreated datePublished" datetime="2026-12-15T22:00:00+08:00">2026-12-15</time>
+            </span>
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-folder"></i>
+              </span>
+              <span class="post-meta-item-text">分类于</span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                  <a href="/categories/RDMA%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0/" itemprop="url" rel="index"><span itemprop="name">RDMA源码学习</span></a>
+                </span>
+            </span>
+
+          
+            <span class="post-meta-item" title="阅读次数" id="busuanzi_container_page_pv" style="display: none;">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-eye"></i>
+              </span>
+              <span class="post-meta-item-text">阅读次数：</span>
+              <span id="busuanzi_value_page_pv"></span>
+            </span>
+  
+  <span class="post-meta-item">
+    
+      <span class="post-meta-item-icon">
+        <i class="far fa-comment"></i>
+      </span>
+      <span class="post-meta-item-text">Valine：</span>
+    
+    <a title="valine" href="/2026/12/15/rdma_hns_init(1)/#valine-comments" itemprop="discussionUrl">
+      <span class="post-comments-count valine-comment-count" data-xid="/2026/12/15/rdma_hns_init(1)/" itemprop="commentCount"></span>
+    </a>
+  </span>
+  
+  
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <p>前面的 RDMA 入门系列介绍了 RDMA 的基本原理、RoCEv2 协议、资源对象、Linux 软件栈，以及流量控制与拥塞控制。从这一篇开始，我们进入 Linux 内核源码，看看这些概念在驱动中如何落地。</p>
+<p>阅读驱动代码，首先需要找到一条能够串起各个模块的主线。本文选择从hns设备初始化入手,本文以 Linux 6.6 中的 HNS RoCE 驱动为例，从<code>hns_roce_hw_v2_init_instance</code>开始分析,<code>hns_roce_hw_v2_init_instance()</code> 由 <strong>HNAE3 框架</strong>调用。HNS RoCEv2 驱动加载时(<code>module init</code>的时候)，通过 <code>hnae3_register_client()</code> 注册 RoCE client，HNAE3 框架在匹配到支持 RoCE 的 HNS3 网卡设备后，通过 <code>client-&gt;ops-&gt;init_instance()</code> 回调该函数，完成 RDMA 设备实例的初始化，具体代码如下所示</p>
+<span id="more"></span>
+
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">static</span> <span class="type">int</span> <span class="title function_">hns_roce_hw_v2_init_instance</span><span class="params">(<span class="keyword">struct</span> hnae3_handle *handle)</span></span><br><span class="line">&#123;</span><br><span class="line">	<span class="type">const</span> <span class="class"><span class="keyword">struct</span> <span class="title">hnae3_ae_ops</span> *<span class="title">ops</span> =</span> handle-&gt;ae_algo-&gt;ops;</span><br><span class="line">	<span class="type">const</span> <span class="class"><span class="keyword">struct</span> <span class="title">pci_device_id</span> *<span class="title">id</span>;</span></span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">device</span> *<span class="title">dev</span> =</span> &amp;handle-&gt;pdev-&gt;dev;</span><br><span class="line">	<span class="type">int</span> ret;</span><br><span class="line">	<span class="comment">//设置初始化状态</span></span><br><span class="line">	handle-&gt;rinfo.instance_state = HNS_ROCE_STATE_INIT;</span><br><span class="line">	<span class="comment">//检查设备是否正在复位</span></span><br><span class="line">	<span class="keyword">if</span> (ops-&gt;ae_dev_resetting(handle) || ops-&gt;get_hw_reset_stat(handle)) &#123;</span><br><span class="line">		handle-&gt;rinfo.instance_state = HNS_ROCE_STATE_NON_INIT;</span><br><span class="line">		<span class="keyword">goto</span> reset_chk_err;</span><br><span class="line">	&#125;</span><br><span class="line">	<span class="comment">//PCI 设备是否匹配 RoCE 驱动支持的 PCI ID 表</span></span><br><span class="line">	id = pci_match_id(hns_roce_hw_v2_pci_tbl, handle-&gt;pdev);</span><br><span class="line">	<span class="keyword">if</span> (!id)</span><br><span class="line">		<span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">	<span class="keyword">if</span> (id-&gt;driver_data &amp;&amp; handle-&gt;pdev-&gt;revision == PCI_REVISION_ID_HIP08)</span><br><span class="line">		<span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">	<span class="comment">//真正的 RoCE 初始化</span></span><br><span class="line">	ret = __hns_roce_hw_v2_init_instance(handle);</span><br><span class="line">	<span class="keyword">if</span> (ret) &#123;</span><br><span class="line">		handle-&gt;rinfo.instance_state = HNS_ROCE_STATE_NON_INIT;</span><br><span class="line">		dev_err(dev, <span class="string">&quot;RoCE instance init failed! ret = %d\n&quot;</span>, ret);</span><br><span class="line">		<span class="keyword">if</span> (ops-&gt;ae_dev_resetting(handle) ||</span><br><span class="line">		    ops-&gt;get_hw_reset_stat(handle))</span><br><span class="line">			<span class="keyword">goto</span> reset_chk_err;</span><br><span class="line">		<span class="keyword">else</span></span><br><span class="line">			<span class="keyword">return</span> ret;</span><br><span class="line">	&#125;</span><br><span class="line"></span><br><span class="line">	handle-&gt;rinfo.instance_state = HNS_ROCE_STATE_INITED;</span><br><span class="line"></span><br><span class="line">	<span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">reset_chk_err:</span><br><span class="line">	dev_err(dev, <span class="string">&quot;Device is busy in resetting state.\n&quot;</span></span><br><span class="line">		     <span class="string">&quot;please retry later.\n&quot;</span>);</span><br><span class="line"></span><br><span class="line">	<span class="keyword">return</span> -EBUSY;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>hns_roce_hw_v2_init_instance()</code> 是 HNAE3 框架初始化 RoCEv2 设备实例的入口函数，主要负责检查设备是否满足 RDMA 初始化条件，并调用<code>__hns_roce_hw_v2_init_instance</code>，完成 <code>hns_roce_dev</code> 对象创建、硬件能力查询、BAR 资源获取、Mailbox、EQ、HEM、QP&#x2F;CQ&#x2F;MR 等资源管理模块的初始化，最终通过 RDMA Core 注册 RDMA 设备，使用户态能够发现并使用该设备。</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">static</span> <span class="type">int</span> __hns_roce_hw_v2_init_instance(<span class="keyword">struct</span> hnae3_handle *handle)</span><br><span class="line">&#123;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">hns_roce_dev</span> *<span class="title">hr_dev</span>;</span></span><br><span class="line">	<span class="type">int</span> ret;</span><br><span class="line">	<span class="comment">//申请RDMA 设备</span></span><br><span class="line">	hr_dev = ib_alloc_device(hns_roce_dev, ib_dev);</span><br><span class="line">	<span class="keyword">if</span> (!hr_dev)</span><br><span class="line">		<span class="keyword">return</span> -ENOMEM;</span><br><span class="line">	<span class="comment">//私有结构</span></span><br><span class="line">	hr_dev-&gt;priv = kzalloc(<span class="keyword">sizeof</span>(<span class="keyword">struct</span> hns_roce_v2_priv), GFP_KERNEL);</span><br><span class="line">	<span class="keyword">if</span> (!hr_dev-&gt;priv) &#123;</span><br><span class="line">		ret = -ENOMEM;</span><br><span class="line">		<span class="keyword">goto</span> error_failed_kzalloc;</span><br><span class="line">	&#125;</span><br><span class="line">	<span class="comment">//拿到bar地址拿到中断向量，挂上roce设备的ops hns_roce_hw_v2</span></span><br><span class="line">	hns_roce_hw_v2_get_cfg(hr_dev, handle);</span><br><span class="line"></span><br><span class="line">	ret = hns_roce_init(hr_dev);</span><br><span class="line">	<span class="keyword">if</span> (ret) &#123;</span><br><span class="line">		dev_err(hr_dev-&gt;dev, <span class="string">&quot;RoCE Engine init failed!\n&quot;</span>);</span><br><span class="line">		<span class="keyword">goto</span> error_failed_roce_init;</span><br><span class="line">	&#125;</span><br><span class="line"></span><br><span class="line">	<span class="keyword">if</span> (hr_dev-&gt;pci_dev-&gt;revision == PCI_REVISION_ID_HIP08) &#123;</span><br><span class="line">		ret = free_mr_init(hr_dev);</span><br><span class="line">		<span class="keyword">if</span> (ret) &#123;</span><br><span class="line">			dev_err(hr_dev-&gt;dev, <span class="string">&quot;failed to init free mr!\n&quot;</span>);</span><br><span class="line">			<span class="keyword">goto</span> error_failed_free_mr_init;</span><br><span class="line">		&#125;</span><br><span class="line">	&#125;</span><br><span class="line"></span><br><span class="line">	handle-&gt;priv = hr_dev;</span><br><span class="line"></span><br><span class="line">	<span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">error_failed_free_mr_init:</span><br><span class="line">	hns_roce_exit(hr_dev);</span><br><span class="line"></span><br><span class="line">error_failed_roce_init:</span><br><span class="line">	kfree(hr_dev-&gt;priv);</span><br><span class="line"></span><br><span class="line">error_failed_kzalloc:</span><br><span class="line">	ib_dealloc_device(&amp;hr_dev-&gt;ib_dev);</span><br><span class="line"></span><br><span class="line">	<span class="keyword">return</span> ret;</span><br><span class="line">&#125;</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+<p><code>__hns_roce_hw_v2_init_instance()</code>首先通过 <code>ib_alloc_device()</code> 分配 RDMA 设备对象 <code>hns_roce_dev</code>，并申请 V2 硬件私有结构；随后通过 <code>hns_roce_hw_v2_get_cfg()</code> 获取 PCI 设备、BAR 地址、中断向量等硬件资源，并设置硬件操作函数集；接着调用核心初始化函数 <code>hns_roce_init()</code>，完成硬件能力查询、Mailbox、EQ、HEM、QP&#x2F;CQ&#x2F;MR 等资源管理模块的初始化以及 RDMA 设备注册。对于 HIP08 硬件，还需要额外初始化用于 MR 释放的辅助资源。最后将 <code>hr_dev</code> 保存到 HNAE3 的 <code>handle-&gt;priv</code> 中，建立以太网设备与 RDMA 设备之间的关联。</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">static</span> <span class="type">void</span> <span class="title function_">hns_roce_hw_v2_get_cfg</span><span class="params">(<span class="keyword">struct</span> hns_roce_dev *hr_dev,</span></span><br><span class="line"><span class="params">				  <span class="keyword">struct</span> hnae3_handle *handle)</span></span><br><span class="line">&#123;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">hns_roce_v2_priv</span> *<span class="title">priv</span> =</span> hr_dev-&gt;priv;</span><br><span class="line">	<span class="type">const</span> <span class="class"><span class="keyword">struct</span> <span class="title">pci_device_id</span> *<span class="title">id</span>;</span></span><br><span class="line">	<span class="type">int</span> i;</span><br><span class="line"></span><br><span class="line">	hr_dev-&gt;pci_dev = handle-&gt;pdev;</span><br><span class="line">	id = pci_match_id(hns_roce_hw_v2_pci_tbl, hr_dev-&gt;pci_dev);</span><br><span class="line">	hr_dev-&gt;is_vf = id-&gt;driver_data;</span><br><span class="line">	hr_dev-&gt;dev = &amp;handle-&gt;pdev-&gt;dev;</span><br><span class="line">	<span class="comment">//初始化 RoCE 硬件操作函数 hns_roce_hw_v2</span></span><br><span class="line">	hr_dev-&gt;hw = &amp;hns_roce_hw_v2;</span><br><span class="line">	hr_dev-&gt;sdb_offset = ROCEE_DB_SQ_L_0_REG;</span><br><span class="line">	hr_dev-&gt;odb_offset = hr_dev-&gt;sdb_offset;</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* Get info from NIC driver. */</span></span><br><span class="line">	<span class="comment">//拿到bar地址</span></span><br><span class="line">	hr_dev-&gt;reg_base = handle-&gt;rinfo.roce_io_base;</span><br><span class="line">	hr_dev-&gt;mem_base = handle-&gt;rinfo.roce_mem_base;</span><br><span class="line">	hr_dev-&gt;caps.num_ports = <span class="number">1</span>;</span><br><span class="line">	<span class="comment">//关联 NIC 的 net_device</span></span><br><span class="line">	hr_dev-&gt;iboe.netdevs[<span class="number">0</span>] = handle-&gt;rinfo.netdev;</span><br><span class="line">	hr_dev-&gt;iboe.phy_port[<span class="number">0</span>] = <span class="number">0</span>;</span><br><span class="line">	<span class="comment">//使用 MAC 地址生成 Node GUID</span></span><br><span class="line">	<span class="comment">//其实就是构造一个标识</span></span><br><span class="line">	addrconf_addr_eui48((u8 *)&amp;hr_dev-&gt;ib_dev.node_guid,</span><br><span class="line">			    hr_dev-&gt;iboe.netdevs[<span class="number">0</span>]-&gt;dev_addr);</span><br><span class="line">	<span class="comment">//获取中断向量，这里只是拿到中断向量</span></span><br><span class="line">	<span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; handle-&gt;rinfo.num_vectors; i++)</span><br><span class="line">		hr_dev-&gt;irq[i] = pci_irq_vector(handle-&gt;pdev,</span><br><span class="line">						i + handle-&gt;rinfo.base_vector);</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* cmd issue mode: 0 is poll, 1 is event */</span></span><br><span class="line">	hr_dev-&gt;cmd_mod = <span class="number">1</span>;</span><br><span class="line">	hr_dev-&gt;loop_idc = <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">	hr_dev-&gt;reset_cnt = handle-&gt;ae_algo-&gt;ops-&gt;ae_dev_reset_cnt(handle);</span><br><span class="line">	priv-&gt;handle = handle;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>hns_roce_hw_v2_get_cfg()</code> 主要负责从 HNS3 网卡驱动的 <code>hnae3_handle</code> 中获取 RoCE 设备所需的基础硬件资源和配置信息，包括 PCI 设备对象、PF&#x2F;VF 类型、BAR 映射地址、中断向量以及关联的 <code>net_device</code>；同时设置 RoCEv2 硬件操作函数集 <code>hns_roce_hw_v2</code>、Doorbell 寄存器偏移。</p>
+<p>上述<code>hns_roce_init()</code> 负责初始化 RoCE 硬件及软件资源，包括硬件能力查询、Mailbox、EQ、HEM、QP&#x2F;CQ&#x2F;MR 等资源管理模块，最终向 RDMA Core 注册 RDMA 设备，具体代码如下所示:</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="title function_">hns_roce_init</span><span class="params">(<span class="keyword">struct</span> hns_roce_dev *hr_dev)</span></span><br><span class="line">&#123;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">device</span> *<span class="title">dev</span> =</span> hr_dev-&gt;dev;</span><br><span class="line">	<span class="type">int</span> ret;</span><br><span class="line"></span><br><span class="line">	hr_dev-&gt;is_reset = <span class="literal">false</span>;</span><br><span class="line">	<span class="comment">//hns_roce_v2_cmq_init</span></span><br><span class="line">	<span class="comment">//申请 CSQ DMA 内存，并配置硬件 CMQ 队列寄存器。</span></span><br><span class="line">	<span class="keyword">if</span> (hr_dev-&gt;hw-&gt;cmq_init) &#123;</span><br><span class="line">		ret = hr_dev-&gt;hw-&gt;cmq_init(hr_dev);</span><br><span class="line">		<span class="keyword">if</span> (ret) &#123;</span><br><span class="line">			dev_err(dev, <span class="string">&quot;init RoCE Command Queue failed!\n&quot;</span>);</span><br><span class="line">			<span class="keyword">return</span> ret;</span><br><span class="line">		&#125;</span><br><span class="line">	&#125;</span><br><span class="line">	<span class="comment">//通过前面初始化好的 CMQ 查询硬件和固件信息</span></span><br><span class="line">	<span class="comment">//根据当前设备是 PF 还是 VF，分别获取对应的 RoCE 资源</span></span><br><span class="line">	<span class="comment">//hns_roce_v2_profile ，里面查询个各种元素（比如cq qp的深度 条目 寻址能力等）的硬件资源并经过计算后配置给硬件</span></span><br><span class="line">	ret = hr_dev-&gt;hw-&gt;hw_profile(hr_dev);</span><br><span class="line">	<span class="keyword">if</span> (ret) &#123;</span><br><span class="line">		dev_err(dev, <span class="string">&quot;get RoCE engine profile failed!\n&quot;</span>);</span><br><span class="line">		<span class="keyword">goto</span> error_failed_cmd_init;</span><br><span class="line">	&#125;</span><br><span class="line">	<span class="comment">//创建 DMA 内存池 每个4k</span></span><br><span class="line">	ret = hns_roce_cmd_init(hr_dev);</span><br><span class="line">	<span class="keyword">if</span> (ret) &#123;</span><br><span class="line">		dev_err(dev, <span class="string">&quot;cmd init failed!\n&quot;</span>);</span><br><span class="line">		<span class="keyword">goto</span> error_failed_cmd_init;</span><br><span class="line">	&#125;</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* EQ depends on poll mode, event mode depends on EQ */</span></span><br><span class="line">	<span class="comment">//hns_roce_v2_init_eq_table</span></span><br><span class="line">	<span class="comment">//申请ceq 注册对应的中断处理函数</span></span><br><span class="line">	ret = hr_dev-&gt;hw-&gt;init_eq(hr_dev);</span><br><span class="line">	<span class="keyword">if</span> (ret) &#123;</span><br><span class="line">		dev_err(dev, <span class="string">&quot;eq init failed!\n&quot;</span>);</span><br><span class="line">		<span class="keyword">goto</span> error_failed_eq_table;</span><br><span class="line">	&#125;</span><br><span class="line">	<span class="comment">//如果是使用的mailbox是事件模式，就在这完成初始化</span></span><br><span class="line">	<span class="keyword">if</span> (hr_dev-&gt;cmd_mod) &#123;</span><br><span class="line">		ret = hns_roce_cmd_use_events(hr_dev);</span><br><span class="line">		<span class="keyword">if</span> (ret)</span><br><span class="line">			dev_warn(dev,</span><br><span class="line">				 <span class="string">&quot;Cmd event  mode failed, set back to poll!\n&quot;</span>);</span><br><span class="line">	&#125;</span><br><span class="line">	<span class="comment">//初始化 QPC、CQC、MTPT 等各类 RDMA 硬件上下文的 HEM 内存管理表</span></span><br><span class="line">	ret = hns_roce_init_hem(hr_dev);</span><br><span class="line">	<span class="keyword">if</span> (ret) &#123;</span><br><span class="line">		dev_err(dev, <span class="string">&quot;init HEM(Hardware Entry Memory) failed!\n&quot;</span>);</span><br><span class="line">		<span class="keyword">goto</span> error_failed_init_hem;</span><br><span class="line">	&#125;</span><br><span class="line">	<span class="comment">//初始化id分配器</span></span><br><span class="line">	ret = hns_roce_setup_hca(hr_dev);</span><br><span class="line">	<span class="keyword">if</span> (ret) &#123;</span><br><span class="line">		dev_err(dev, <span class="string">&quot;setup hca failed!\n&quot;</span>);</span><br><span class="line">		<span class="keyword">goto</span> error_failed_setup_hca;</span><br><span class="line">	&#125;</span><br><span class="line">	<span class="comment">//hns_roce_v2_init</span></span><br><span class="line">	<span class="comment">//初始化硬件</span></span><br><span class="line">	<span class="keyword">if</span> (hr_dev-&gt;hw-&gt;hw_init) &#123;</span><br><span class="line">		ret = hr_dev-&gt;hw-&gt;hw_init(hr_dev);</span><br><span class="line">		<span class="keyword">if</span> (ret) &#123;</span><br><span class="line">			dev_err(dev, <span class="string">&quot;hw_init failed!\n&quot;</span>);</span><br><span class="line">			<span class="keyword">goto</span> error_failed_engine_init;</span><br><span class="line">		&#125;</span><br><span class="line">	&#125;</span><br><span class="line"></span><br><span class="line">	INIT_LIST_HEAD(&amp;hr_dev-&gt;qp_list);</span><br><span class="line">	spin_lock_init(&amp;hr_dev-&gt;qp_list_lock);</span><br><span class="line">	INIT_LIST_HEAD(&amp;hr_dev-&gt;dip_list);</span><br><span class="line">	spin_lock_init(&amp;hr_dev-&gt;dip_list_lock);</span><br><span class="line">	<span class="comment">//注册给ib_core</span></span><br><span class="line">	ret = hns_roce_register_device(hr_dev);</span><br><span class="line">	<span class="keyword">if</span> (ret)</span><br><span class="line">		<span class="keyword">goto</span> error_failed_register_device;</span><br><span class="line"></span><br><span class="line">	<span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">error_failed_register_device:</span><br><span class="line">	<span class="keyword">if</span> (hr_dev-&gt;hw-&gt;hw_exit)</span><br><span class="line">		hr_dev-&gt;hw-&gt;hw_exit(hr_dev);</span><br><span class="line"></span><br><span class="line">error_failed_engine_init:</span><br><span class="line">	hns_roce_cleanup_bitmap(hr_dev);</span><br><span class="line"></span><br><span class="line">error_failed_setup_hca:</span><br><span class="line">	hns_roce_cleanup_hem(hr_dev);</span><br><span class="line"></span><br><span class="line">error_failed_init_hem:</span><br><span class="line">	<span class="keyword">if</span> (hr_dev-&gt;cmd_mod)</span><br><span class="line">		hns_roce_cmd_use_polling(hr_dev);</span><br><span class="line">	hr_dev-&gt;hw-&gt;cleanup_eq(hr_dev);</span><br><span class="line"></span><br><span class="line">error_failed_eq_table:</span><br><span class="line">	hns_roce_cmd_cleanup(hr_dev);</span><br><span class="line"></span><br><span class="line">error_failed_cmd_init:</span><br><span class="line">	<span class="keyword">if</span> (hr_dev-&gt;hw-&gt;cmq_exit)</span><br><span class="line">		hr_dev-&gt;hw-&gt;cmq_exit(hr_dev);</span><br><span class="line"></span><br><span class="line">	<span class="keyword">return</span> ret;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>hns_roce_init()</code> 首先调用 <code>cmq_init()</code> 初始化 CMQ 命令队列，通过 <code>hw_profile()</code> 查询硬件能力并配置资源参数；随后调用 <code>hns_roce_cmd_init()</code> 初始化 Mailbox 命令管理模块，通过 <code>init_eq()</code> 初始化事件队列和中断，再按需调用 <code>hns_roce_cmd_use_events()</code> 切换 Mailbox 命令完成模式；接着调用 <code>hns_roce_init_hem()</code> 初始化各类 HEM 内存管理表，通过 <code>hns_roce_setup_hca()</code> 初始化资源编号分配器及管理结构，调用 <code>hw_init()</code> 完成硬件初始化，最后通过 <code>hns_roce_register_device()</code> 将 RDMA 设备注册到 RDMA Core。</p>
+<p>上述<code>cmq_init</code>具体代码如下所示：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">static</span> <span class="type">int</span> <span class="title function_">hns_roce_v2_cmq_init</span><span class="params">(<span class="keyword">struct</span> hns_roce_dev *hr_dev)</span></span><br><span class="line">&#123;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">hns_roce_v2_priv</span> *<span class="title">priv</span> =</span> hr_dev-&gt;priv;</span><br><span class="line">	<span class="type">int</span> ret;</span><br><span class="line">	<span class="comment">//设置命令超时时间</span></span><br><span class="line">	priv-&gt;cmq.tx_timeout = HNS_ROCE_CMQ_TX_TIMEOUT;</span><br><span class="line">	<span class="comment">//申请 CSQ DMA 内存</span></span><br><span class="line">	ret = init_csq(hr_dev, &amp;priv-&gt;cmq.csq);</span><br><span class="line">	<span class="keyword">if</span> (ret)</span><br><span class="line">		dev_err(hr_dev-&gt;dev, <span class="string">&quot;failed to init CSQ, ret = %d.\n&quot;</span>, ret);</span><br><span class="line"></span><br><span class="line">	<span class="keyword">return</span> ret;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="type">static</span> <span class="type">int</span> <span class="title function_">init_csq</span><span class="params">(<span class="keyword">struct</span> hns_roce_dev *hr_dev,</span></span><br><span class="line"><span class="params">		    <span class="keyword">struct</span> hns_roce_v2_cmq_ring *csq)</span></span><br><span class="line">&#123;</span><br><span class="line">	<span class="type">dma_addr_t</span> dma;</span><br><span class="line">	<span class="type">int</span> ret;</span><br><span class="line"></span><br><span class="line">	csq-&gt;desc_num = CMD_CSQ_DESC_NUM;</span><br><span class="line">	spin_lock_init(&amp;csq-&gt;lock);</span><br><span class="line">	csq-&gt;flag = TYPE_CSQ;</span><br><span class="line">	csq-&gt;head = <span class="number">0</span>;</span><br><span class="line">	<span class="comment">//申请一块DMA内存</span></span><br><span class="line">	<span class="comment">//大小1024 *32</span></span><br><span class="line">	ret = hns_roce_alloc_cmq_desc(hr_dev, csq);</span><br><span class="line">	<span class="keyword">if</span> (ret)</span><br><span class="line">		<span class="keyword">return</span> ret;</span><br><span class="line"></span><br><span class="line">	dma = csq-&gt;desc_dma_addr;</span><br><span class="line">	<span class="comment">//配置 CMQ 寄存器</span></span><br><span class="line">	roce_write(hr_dev, ROCEE_TX_CMQ_BASEADDR_L_REG, lower_32_bits(dma));</span><br><span class="line">	roce_write(hr_dev, ROCEE_TX_CMQ_BASEADDR_H_REG, upper_32_bits(dma));</span><br><span class="line">	roce_write(hr_dev, ROCEE_TX_CMQ_DEPTH_REG,</span><br><span class="line">		   (u32)csq-&gt;desc_num &gt;&gt; HNS_ROCE_CMQ_DESC_NUM_S);</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* Make sure to write CI first and then PI */</span></span><br><span class="line">	roce_write(hr_dev, ROCEE_TX_CMQ_CI_REG, <span class="number">0</span>);</span><br><span class="line">	roce_write(hr_dev, ROCEE_TX_CMQ_PI_REG, <span class="number">0</span>);</span><br><span class="line"></span><br><span class="line">	<span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>之后调用<code>hns_roce_v2_profile()</code> 通过 CMQ 查询硬件信息和固件版本，设置设备标识，并根据当前设备是 PF 还是 VF，调用对应的 <code>hns_roce_v2_pf_profile()</code> 或 <code>hns_roce_v2_vf_profile()</code> 完成 RoCE 硬件能力查询及资源参数配置。</p>
+
+    </div>
+
+    
+    
+    
+
+      <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/RDMA/" rel="tag"># RDMA</a>
+              <a href="/tags/RoCEv2/" rel="tag"># RoCEv2</a>
+          </div>
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/2026/12/13/rocev2-flow-congestion-control/" rel="prev" title="RDMA入门（五）RoCEv2流量控制与拥塞控制">
+      <i class="fa fa-chevron-left"></i> RDMA入门（五）RoCEv2流量控制与拥塞控制
+    </a></div>
+      <div class="post-nav-item"></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+
+
+          </div>
+          
+    <div class="comments" id="valine-comments"></div>
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">zhangm</p>
+  <div class="site-description" itemprop="description">协议栈源码学习</div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">149</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+            <a href="/categories/">
+          
+        <span class="site-state-item-count">8</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+          
+        <span class="site-state-item-count">35</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+
+        
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">zhangm</span>
+</div>
+  <div class="powered-by">由 <a href="https://hexo.io/" class="theme-link" rel="noopener" target="_blank">Hexo</a> & <a href="https://muse.theme-next.org/" class="theme-link" rel="noopener" target="_blank">NexT.Muse</a> 强力驱动
+  </div>
+
+        
+<div class="busuanzi-count">
+  <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <span class="post-meta-item" id="busuanzi_container_site_uv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="总访客量">
+        <span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="总访问量">
+        <span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+</div>
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+<script src="/js/bookmark.js"></script>
+
+
+
+
+  
+
+
+
+
+  
+<script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+  
+
+
+<script>
+NexT.utils.loadComments(document.querySelector('#valine-comments'), () => {
+  NexT.utils.getScript('//unpkg.com/valine/dist/Valine.min.js', () => {
+    var GUEST = ['nick', 'mail', 'link'];
+    var guest = 'nick';
+    guest = guest.split(',').filter(item => {
+      return GUEST.includes(item);
+    });
+    new Valine({
+      el         : '#valine-comments',
+      verify     : false,
+      notify     : true,
+      appId      : '1c6PW2umhmoCGypfQhPNnfLk-gzGzoHsz',
+      appKey     : 'nbVvMAfQXEdOeKD1tmvI3qrQ',
+      placeholder: "畅所欲言!",
+      avatar     : 'mm',
+      meta       : guest,
+      pageSize   : '10' || 10,
+      visitor    : false,
+      lang       : 'zh-cn' || 'zh-cn',
+      path       : location.pathname,
+      recordIP   : false,
+      serverURLs : 'https://1c6pw2um.lc-cn-n1-shared.com'
+    });
+  }, window.Valine);
+});
+</script>
+
+</body>
+</html>
