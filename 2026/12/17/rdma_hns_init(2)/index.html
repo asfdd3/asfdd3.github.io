@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 7.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"asfdd3.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":true,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+  </script>
+
+  <meta name="description" content="hns_roce_query_caps() 由 hns_roce_v2_pf_profile() 调用，通过 CMQ 查询 RoCE 硬件支持的 QP、CQ、MR、SRQ 等资源数量、队列深度、上下文大小、寻址级数及功能特性，并将结果保存到 hr_dev-&gt;caps 中，后续资源初始化会使用上述查到的资源，具体代码如下所示： 123456789101112131415161718192021">
+<meta property="og:type" content="article">
+<meta property="og:title" content="HNS RoCE驱动初始化（二）">
+<meta property="og:url" content="https://asfdd3.github.io/2026/12/17/rdma_hns_init(2)/index.html">
+<meta property="og:site_name" content="日拱一卒">
+<meta property="og:description" content="hns_roce_query_caps() 由 hns_roce_v2_pf_profile() 调用，通过 CMQ 查询 RoCE 硬件支持的 QP、CQ、MR、SRQ 等资源数量、队列深度、上下文大小、寻址级数及功能特性，并将结果保存到 hr_dev-&gt;caps 中，后续资源初始化会使用上述查到的资源，具体代码如下所示： 123456789101112131415161718192021">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-17T14:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-16T15:04:24.048Z">
+<meta property="article:author" content="zhangm">
+<meta property="article:tag" content="RDMA">
+<meta property="article:tag" content="RoCEv2">
+<meta name="twitter:card" content="summary">
+
+<link rel="canonical" href="https://asfdd3.github.io/2026/12/17/rdma_hns_init(2)/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+
+  <title>HNS RoCE驱动初始化（二） | 日拱一卒</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">日拱一卒</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-about">
+
+    <a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a>
+
+  </li>
+        <li class="menu-item menu-item-categories">
+
+    <a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocapitalize="off"
+           placeholder="搜索..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div id="search-result">
+  <div id="no-result">
+    <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+  <a role="button" class="book-mark-link book-mark-link-fixed"></a>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post posts-expand">
+            
+
+    
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://asfdd3.github.io/2026/12/17/rdma_hns_init(2)/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="zhangm">
+      <meta itemprop="description" content="协议栈源码学习">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="日拱一卒">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          HNS RoCE驱动初始化（二）
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">发表于</span>
+
+              <time title="创建时间：2026-12-17 22:00:00" itemprop="dateCreated datePublished" datetime="2026-12-17T22:00:00+08:00">2026-12-17</time>
+            </span>
+              <span class="post-meta-item">
+                <span class="post-meta-item-icon">
+                  <i class="far fa-calendar-check"></i>
+                </span>
+                <span class="post-meta-item-text">更新于</span>
+                <time title="修改时间：2026-12-16 23:04:24" itemprop="dateModified" datetime="2026-12-16T23:04:24+08:00">2026-12-16</time>
+              </span>
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-folder"></i>
+              </span>
+              <span class="post-meta-item-text">分类于</span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                  <a href="/categories/RDMA%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0/" itemprop="url" rel="index"><span itemprop="name">RDMA源码学习</span></a>
+                </span>
+            </span>
+
+          
+            <span class="post-meta-item" title="阅读次数" id="busuanzi_container_page_pv" style="display: none;">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-eye"></i>
+              </span>
+              <span class="post-meta-item-text">阅读次数：</span>
+              <span id="busuanzi_value_page_pv"></span>
+            </span>
+  
+  <span class="post-meta-item">
+    
+      <span class="post-meta-item-icon">
+        <i class="far fa-comment"></i>
+      </span>
+      <span class="post-meta-item-text">Valine：</span>
+    
+    <a title="valine" href="/2026/12/17/rdma_hns_init(2)/#valine-comments" itemprop="discussionUrl">
+      <span class="post-comments-count valine-comment-count" data-xid="/2026/12/17/rdma_hns_init(2)/" itemprop="commentCount"></span>
+    </a>
+  </span>
+  
+  
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <p><code>hns_roce_query_caps()</code> 由 <code>hns_roce_v2_pf_profile()</code> 调用，通过 CMQ 查询 RoCE 硬件支持的 QP、CQ、MR、SRQ 等资源数量、队列深度、上下文大小、寻址级数及功能特性，并将结果保存到 <code>hr_dev-&gt;caps</code> 中，后续资源初始化会使用上述查到的资源，具体代码如下所示：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br><span class="line">134</span><br><span class="line">135</span><br><span class="line">136</span><br><span class="line">137</span><br><span class="line">138</span><br><span class="line">139</span><br><span class="line">140</span><br><span class="line">141</span><br><span class="line">142</span><br><span class="line">143</span><br><span class="line">144</span><br><span class="line">145</span><br><span class="line">146</span><br><span class="line">147</span><br><span class="line">148</span><br><span class="line">149</span><br><span class="line">150</span><br><span class="line">151</span><br><span class="line">152</span><br><span class="line">153</span><br><span class="line">154</span><br><span class="line">155</span><br><span class="line">156</span><br><span class="line">157</span><br><span class="line">158</span><br><span class="line">159</span><br><span class="line">160</span><br><span class="line">161</span><br><span class="line">162</span><br><span class="line">163</span><br><span class="line">164</span><br><span class="line">165</span><br><span class="line">166</span><br><span class="line">167</span><br><span class="line">168</span><br><span class="line">169</span><br><span class="line">170</span><br><span class="line">171</span><br><span class="line">172</span><br><span class="line">173</span><br><span class="line">174</span><br><span class="line">175</span><br><span class="line">176</span><br><span class="line">177</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">static</span> <span class="type">int</span> <span class="title function_">hns_roce_query_caps</span><span class="params">(<span class="keyword">struct</span> hns_roce_dev *hr_dev)</span></span><br><span class="line">&#123;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">hns_roce_cmq_desc</span> <span class="title">desc</span>[<span class="title">HNS_ROCE_QUERY_PF_CAPS_CMD_NUM</span>];</span></span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">hns_roce_caps</span> *<span class="title">caps</span> =</span> &amp;hr_dev-&gt;caps;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">hns_roce_query_pf_caps_a</span> *<span class="title">resp_a</span>;</span></span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">hns_roce_query_pf_caps_b</span> *<span class="title">resp_b</span>;</span></span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">hns_roce_query_pf_caps_c</span> *<span class="title">resp_c</span>;</span></span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">hns_roce_query_pf_caps_d</span> *<span class="title">resp_d</span>;</span></span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">hns_roce_query_pf_caps_e</span> *<span class="title">resp_e</span>;</span></span><br><span class="line">	<span class="class"><span class="keyword">enum</span> <span class="title">hns_roce_opcode_type</span> <span class="title">cmd</span>;</span></span><br><span class="line">	<span class="type">int</span> ctx_hop_num;</span><br><span class="line">	<span class="type">int</span> pbl_hop_num;</span><br><span class="line">	<span class="type">int</span> ret;</span><br><span class="line">	<span class="type">int</span> i;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//根据当前设备是PF还是VF，选择对应的硬件能力查询命令</span></span><br><span class="line">	cmd = hr_dev-&gt;is_vf ? HNS_ROCE_OPC_QUERY_VF_CAPS_NUM :</span><br><span class="line">	      HNS_ROCE_OPC_QUERY_PF_CAPS_NUM;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//初始化5个CMQ命令描述符，通过NEXT标志将描述符串联起来</span></span><br><span class="line">	<span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; HNS_ROCE_QUERY_PF_CAPS_CMD_NUM; i++) &#123;</span><br><span class="line">		hns_roce_cmq_setup_basic_desc(&amp;desc[i], cmd, <span class="literal">true</span>);</span><br><span class="line">		<span class="keyword">if</span> (i &lt; (HNS_ROCE_QUERY_PF_CAPS_CMD_NUM - <span class="number">1</span>))</span><br><span class="line">			desc[i].flag |= cpu_to_le16(HNS_ROCE_CMD_FLAG_NEXT);</span><br><span class="line">		<span class="keyword">else</span></span><br><span class="line">			desc[i].flag &amp;= ~cpu_to_le16(HNS_ROCE_CMD_FLAG_NEXT);</span><br><span class="line">	&#125;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//通过CMQ提交5个描述符，查询RoCE硬件能力</span></span><br><span class="line">	ret = hns_roce_cmq_send(hr_dev, desc, HNS_ROCE_QUERY_PF_CAPS_CMD_NUM);</span><br><span class="line">	<span class="keyword">if</span> (ret)</span><br><span class="line">		<span class="keyword">return</span> ret;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//硬件返回的能力参数分别保存在5个描述符的data区域中</span></span><br><span class="line">	resp_a = (<span class="keyword">struct</span> hns_roce_query_pf_caps_a *)desc[<span class="number">0</span>].data;</span><br><span class="line">	resp_b = (<span class="keyword">struct</span> hns_roce_query_pf_caps_b *)desc[<span class="number">1</span>].data;</span><br><span class="line">	resp_c = (<span class="keyword">struct</span> hns_roce_query_pf_caps_c *)desc[<span class="number">2</span>].data;</span><br><span class="line">	resp_d = (<span class="keyword">struct</span> hns_roce_query_pf_caps_d *)desc[<span class="number">3</span>].data;</span><br><span class="line">	resp_e = (<span class="keyword">struct</span> hns_roce_query_pf_caps_e *)desc[<span class="number">4</span>].data;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//本端ACK延迟参数</span></span><br><span class="line">	caps-&gt;local_ca_ack_delay = resp_a-&gt;local_ca_ack_delay;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//获取SQ、RQ、SRQ支持的最大SGE数量以及SQ的最大inline数据长度</span></span><br><span class="line">	caps-&gt;max_sq_sg = le16_to_cpu(resp_a-&gt;max_sq_sg);</span><br><span class="line">	caps-&gt;max_sq_inline = le16_to_cpu(resp_a-&gt;max_sq_inline);</span><br><span class="line">	caps-&gt;max_rq_sg = le16_to_cpu(resp_a-&gt;max_rq_sg);</span><br><span class="line">	caps-&gt;max_rq_sg = roundup_pow_of_two(caps-&gt;max_rq_sg);</span><br><span class="line">	caps-&gt;max_srq_sges = le16_to_cpu(resp_a-&gt;max_srq_sges);</span><br><span class="line">	caps-&gt;max_srq_sges = roundup_pow_of_two(caps-&gt;max_srq_sges);</span><br><span class="line"></span><br><span class="line">	<span class="comment">//获取异步事件和其他事件对应的中断向量数量</span></span><br><span class="line">	caps-&gt;num_aeq_vectors = resp_a-&gt;num_aeq_vectors;</span><br><span class="line">	caps-&gt;num_other_vectors = resp_a-&gt;num_other_vectors;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//获取SQ、RQ描述符相关的大小参数</span></span><br><span class="line">	caps-&gt;max_sq_desc_sz = resp_a-&gt;max_sq_desc_sz;</span><br><span class="line">	caps-&gt;max_rq_desc_sz = resp_a-&gt;max_rq_desc_sz;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//获取各类硬件上下文及相关表项的大小</span></span><br><span class="line">	<span class="comment">//后续初始化HEM表时需要使用这些参数</span></span><br><span class="line">	caps-&gt;mtpt_entry_sz = resp_b-&gt;mtpt_entry_sz;</span><br><span class="line">	caps-&gt;irrl_entry_sz = resp_b-&gt;irrl_entry_sz;</span><br><span class="line">	caps-&gt;trrl_entry_sz = resp_b-&gt;trrl_entry_sz;</span><br><span class="line">	caps-&gt;cqc_entry_sz = resp_b-&gt;cqc_entry_sz;</span><br><span class="line">	caps-&gt;srqc_entry_sz = resp_b-&gt;srqc_entry_sz;</span><br><span class="line">	caps-&gt;idx_entry_sz = resp_b-&gt;idx_entry_sz;</span><br><span class="line">	caps-&gt;sccc_sz = resp_b-&gt;sccc_sz;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//获取硬件支持的最大MTU、CQ和WQ的最小深度及支持的页面大小</span></span><br><span class="line">	caps-&gt;max_mtu = resp_b-&gt;max_mtu;</span><br><span class="line">	caps-&gt;min_cqes = resp_b-&gt;min_cqes;</span><br><span class="line">	caps-&gt;min_wqes = resp_b-&gt;min_wqes;</span><br><span class="line">	caps-&gt;page_size_cap = le32_to_cpu(resp_b-&gt;page_size_cap);</span><br><span class="line">	caps-&gt;pkey_table_len[<span class="number">0</span>] = resp_b-&gt;pkey_table_len;</span><br><span class="line">	caps-&gt;phy_num_uars = resp_b-&gt;phy_num_uars;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//获取硬件上下文和buffer地址转换表的寻址级数</span></span><br><span class="line">	<span class="comment">//ctx用于寻找QPC、CQC、MTPT等硬件上下文</span></span><br><span class="line">	<span class="comment">//pbl用于寻找CQE、SRQ WQE等buffer的内存页</span></span><br><span class="line">	ctx_hop_num = resp_b-&gt;ctx_hop_num;</span><br><span class="line">	pbl_hop_num = resp_b-&gt;pbl_hop_num;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//获取硬件支持的PD数量，硬件返回的是以2为底的指数</span></span><br><span class="line">	caps-&gt;num_pds = <span class="number">1</span> &lt;&lt; hr_reg_read(resp_c, PF_CAPS_C_NUM_PDS);</span><br><span class="line"></span><br><span class="line">	<span class="comment">//获取硬件支持的功能特性，包括基础能力和扩展能力</span></span><br><span class="line">	caps-&gt;flags = hr_reg_read(resp_c, PF_CAPS_C_CAP_FLAGS);</span><br><span class="line">	caps-&gt;flags |= le16_to_cpu(resp_d-&gt;cap_flags_ex) &lt;&lt;</span><br><span class="line">		       HNS_ROCE_CAP_FLAGS_EX_SHIFT;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//获取硬件支持的CQ、XRCD、MR/MW、QP数量及CQ最大深度</span></span><br><span class="line">	<span class="comment">//这些参数后续用于初始化资源管理表和编号分配器</span></span><br><span class="line">	caps-&gt;num_cqs = <span class="number">1</span> &lt;&lt; hr_reg_read(resp_c, PF_CAPS_C_NUM_CQS);</span><br><span class="line">	caps-&gt;gid_table_len[<span class="number">0</span>] = hr_reg_read(resp_c, PF_CAPS_C_MAX_GID);</span><br><span class="line">	caps-&gt;max_cqes = <span class="number">1</span> &lt;&lt; hr_reg_read(resp_c, PF_CAPS_C_CQ_DEPTH);</span><br><span class="line">	caps-&gt;num_xrcds = <span class="number">1</span> &lt;&lt; hr_reg_read(resp_c, PF_CAPS_C_NUM_XRCDS);</span><br><span class="line">	caps-&gt;num_mtpts = <span class="number">1</span> &lt;&lt; hr_reg_read(resp_c, PF_CAPS_C_NUM_MRWS);</span><br><span class="line">	caps-&gt;num_qps = <span class="number">1</span> &lt;&lt; hr_reg_read(resp_c, PF_CAPS_C_NUM_QPS);</span><br><span class="line"></span><br><span class="line">	<span class="comment">//获取单个QP支持的RDMA Read/Atomic并发资源能力</span></span><br><span class="line">	<span class="comment">//后续用于计算IRRL、TRRL需要的内存空间</span></span><br><span class="line">	caps-&gt;max_qp_init_rdma = hr_reg_read(resp_c, PF_CAPS_C_MAX_ORD);</span><br><span class="line">	caps-&gt;max_qp_dest_rdma = caps-&gt;max_qp_init_rdma;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//获取工作队列支持的最大深度</span></span><br><span class="line">	caps-&gt;max_wqes = <span class="number">1</span> &lt;&lt; le16_to_cpu(resp_c-&gt;sq_depth);</span><br><span class="line"></span><br><span class="line">	<span class="comment">//获取SRQ资源数量、队列最大深度以及硬件拥塞控制类型</span></span><br><span class="line">	caps-&gt;num_srqs = <span class="number">1</span> &lt;&lt; hr_reg_read(resp_d, PF_CAPS_D_NUM_SRQS);</span><br><span class="line">	caps-&gt;cong_type = hr_reg_read(resp_d, PF_CAPS_D_CONG_TYPE);</span><br><span class="line">	caps-&gt;max_srq_wrs = <span class="number">1</span> &lt;&lt; le16_to_cpu(resp_d-&gt;srq_depth);</span><br><span class="line"></span><br><span class="line">	<span class="comment">//获取CEQ数量以及CEQ、AEQ支持的队列深度</span></span><br><span class="line">	<span class="comment">//后续用于初始化EQ及申请EQ buffer</span></span><br><span class="line">	caps-&gt;ceqe_depth = <span class="number">1</span> &lt;&lt; hr_reg_read(resp_d, PF_CAPS_D_CEQ_DEPTH);</span><br><span class="line">	caps-&gt;num_comp_vectors = hr_reg_read(resp_d, PF_CAPS_D_NUM_CEQS);</span><br><span class="line">	caps-&gt;aeqe_depth = <span class="number">1</span> &lt;&lt; hr_reg_read(resp_d, PF_CAPS_D_AEQ_DEPTH);</span><br><span class="line"></span><br><span class="line">	<span class="comment">//获取UAR资源数量以及硬件保留的资源数量</span></span><br><span class="line">	<span class="comment">//保留资源不能作为普通资源分配给用户</span></span><br><span class="line">	caps-&gt;reserved_pds = hr_reg_read(resp_d, PF_CAPS_D_RSV_PDS);</span><br><span class="line">	caps-&gt;num_uars = <span class="number">1</span> &lt;&lt; hr_reg_read(resp_d, PF_CAPS_D_NUM_UARS);</span><br><span class="line">	caps-&gt;reserved_qps = hr_reg_read(resp_d, PF_CAPS_D_RSV_QPS);</span><br><span class="line">	caps-&gt;reserved_uars = hr_reg_read(resp_d, PF_CAPS_D_RSV_UARS);</span><br><span class="line"></span><br><span class="line">	caps-&gt;reserved_mrws = hr_reg_read(resp_e, PF_CAPS_E_RSV_MRWS);</span><br><span class="line">	caps-&gt;chunk_sz = <span class="number">1</span> &lt;&lt; hr_reg_read(resp_e, PF_CAPS_E_CHUNK_SIZE_SHIFT);</span><br><span class="line">	caps-&gt;reserved_cqs = hr_reg_read(resp_e, PF_CAPS_E_RSV_CQS);</span><br><span class="line">	caps-&gt;reserved_xrcds = hr_reg_read(resp_e, PF_CAPS_E_RSV_XRCDS);</span><br><span class="line">	caps-&gt;reserved_srqs = hr_reg_read(resp_e, PF_CAPS_E_RSV_SRQS);</span><br><span class="line">	caps-&gt;reserved_lkey = hr_reg_read(resp_e, PF_CAPS_E_RSV_LKEYS);</span><br><span class="line"></span><br><span class="line">	<span class="comment">//设置各类硬件上下文HEM表的寻址级数</span></span><br><span class="line">	<span class="comment">//硬件通过多级BT找到对应的QPC、CQC、MTPT等上下文</span></span><br><span class="line">	caps-&gt;qpc_hop_num = ctx_hop_num;</span><br><span class="line">	caps-&gt;sccc_hop_num = ctx_hop_num;</span><br><span class="line">	caps-&gt;srqc_hop_num = ctx_hop_num;</span><br><span class="line">	caps-&gt;cqc_hop_num = ctx_hop_num;</span><br><span class="line">	caps-&gt;mpt_hop_num = ctx_hop_num;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//设置内存地址转换及队列buffer相关的寻址级数</span></span><br><span class="line">	caps-&gt;mtt_hop_num = pbl_hop_num;</span><br><span class="line">	caps-&gt;cqe_hop_num = pbl_hop_num;</span><br><span class="line">	caps-&gt;srqwqe_hop_num = pbl_hop_num;</span><br><span class="line">	caps-&gt;idx_hop_num = pbl_hop_num;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//获取SQ、EXSGE、RQ三个内存区域各自的寻址级数</span></span><br><span class="line">	<span class="comment">//创建QP时，MTR根据这些参数建立对应的地址转换关系</span></span><br><span class="line">	caps-&gt;wqe_sq_hop_num = hr_reg_read(resp_d, PF_CAPS_D_SQWQE_HOP_NUM);</span><br><span class="line">	caps-&gt;wqe_sge_hop_num = hr_reg_read(resp_d, PF_CAPS_D_EX_SGE_HOP_NUM);</span><br><span class="line">	caps-&gt;wqe_rq_hop_num = hr_reg_read(resp_d, PF_CAPS_D_RQWQE_HOP_NUM);</span><br><span class="line"></span><br><span class="line">	<span class="comment">//如果硬件返回的页面大小能力不包含当前系统页大小，则使用驱动默认值</span></span><br><span class="line">	<span class="keyword">if</span> (!(caps-&gt;page_size_cap &amp; PAGE_SIZE))</span><br><span class="line">		caps-&gt;page_size_cap = HNS_ROCE_V2_PAGE_SIZE_SUPPORTED;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//PF额外获取CQE、QPC的大小以及EQ的默认事件通知参数</span></span><br><span class="line">	<span class="keyword">if</span> (!hr_dev-&gt;is_vf) &#123;</span><br><span class="line">		caps-&gt;cqe_sz = resp_a-&gt;cqe_sz;</span><br><span class="line">		caps-&gt;qpc_sz = le16_to_cpu(resp_b-&gt;qpc_sz);</span><br><span class="line"></span><br><span class="line">		<span class="comment">//AEQ、CEQ默认的ARM状态</span></span><br><span class="line">		caps-&gt;default_aeq_arm_st =</span><br><span class="line">				hr_reg_read(resp_d, PF_CAPS_D_AEQ_ARM_ST);</span><br><span class="line">		caps-&gt;default_ceq_arm_st =</span><br><span class="line">				hr_reg_read(resp_d, PF_CAPS_D_CEQ_ARM_ST);</span><br><span class="line"></span><br><span class="line">		<span class="comment">//AEQ、CEQ默认的事件聚合数量和时间参数</span></span><br><span class="line">		caps-&gt;default_ceq_max_cnt = le16_to_cpu(resp_e-&gt;ceq_max_cnt);</span><br><span class="line">		caps-&gt;default_ceq_period = le16_to_cpu(resp_e-&gt;ceq_period);</span><br><span class="line">		caps-&gt;default_aeq_max_cnt = le16_to_cpu(resp_e-&gt;aeq_max_cnt);</span><br><span class="line">		caps-&gt;default_aeq_period = le16_to_cpu(resp_e-&gt;aeq_period);</span><br><span class="line">	&#125;</span><br><span class="line"></span><br><span class="line">	<span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>hns_roce_query_caps()</code> 根据当前设备是 PF 还是 VF 选择对应的查询命令，通过 CMQ 提交 5 个命令描述符，获取 RoCE 硬件支持的各类资源能力，包括 QP、CQ、MR、SRQ 等资源数量、队列最大深度、SGE 数量、Inline 数据长度、QPC&#x2F;CQC&#x2F;MTPT 等硬件上下文大小，以及 HEM、MTT、SQ、RQ、CQE Buffer 的寻址级数，同时获取 EQ 深度、中断向量数量、拥塞控制能力及保留资源数量等信息。最后将这些参数经过必要的转换和修正后保存到 <code>hr_dev-&gt;caps</code> 中，为后续 HEM 页面大小计算、硬件资源配置及各类资源管理模块的初始化提供依据。</p>
+<p>之后<code>apply_func_caps()</code> 里面会调用 <code>set_hem_page_size()</code> （注意这里虽然叫<code>hem</code>但是页计算了CQ,QP的<code>buffer</code>大小）计算各类 HEM 资源的 BT 页面大小和 Buffer 页面大小，具体代码如下所示：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">static</span> <span class="type">void</span> <span class="title function_">set_hem_page_size</span><span class="params">(<span class="keyword">struct</span> hns_roce_dev *hr_dev)</span></span><br><span class="line">&#123;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">hns_roce_caps</span> *<span class="title">caps</span> =</span> &amp;hr_dev-&gt;caps;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//初始化EQ的BT页面大小和Buffer页面大小，默认使用基础页大小</span></span><br><span class="line">	<span class="comment">/* EQ */</span></span><br><span class="line">	caps-&gt;eqe_ba_pg_sz = <span class="number">0</span>;</span><br><span class="line">	caps-&gt;eqe_buf_pg_sz = <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* Link Table */</span></span><br><span class="line">	caps-&gt;llm_buf_pg_sz = <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//设置MR相关页面大小，PBL的BT页面默认配置为16KB</span></span><br><span class="line">	<span class="comment">/* MR */</span></span><br><span class="line">	caps-&gt;mpt_ba_pg_sz = <span class="number">0</span>;</span><br><span class="line">	caps-&gt;mpt_buf_pg_sz = <span class="number">0</span>;</span><br><span class="line">	caps-&gt;pbl_ba_pg_sz = HNS_ROCE_BA_PG_SZ_SUPPORTED_16K;</span><br><span class="line">	caps-&gt;pbl_buf_pg_sz = <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//根据MTPT数量、表项大小、寻址级数及根级BT表项数量计算页面大小</span></span><br><span class="line">	calc_pg_sz(caps-&gt;num_mtpts, caps-&gt;mtpt_entry_sz, caps-&gt;mpt_hop_num,</span><br><span class="line">		   caps-&gt;mpt_bt_num, &amp;caps-&gt;mpt_buf_pg_sz, &amp;caps-&gt;mpt_ba_pg_sz,</span><br><span class="line">		   HEM_TYPE_MTPT);</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* QP */</span></span><br><span class="line">	caps-&gt;qpc_ba_pg_sz = <span class="number">0</span>;</span><br><span class="line">	caps-&gt;qpc_buf_pg_sz = <span class="number">0</span>;</span><br><span class="line">	caps-&gt;qpc_timer_ba_pg_sz = <span class="number">0</span>;</span><br><span class="line">	caps-&gt;qpc_timer_buf_pg_sz = <span class="number">0</span>;</span><br><span class="line">	caps-&gt;sccc_ba_pg_sz = <span class="number">0</span>;</span><br><span class="line">	caps-&gt;sccc_buf_pg_sz = <span class="number">0</span>;</span><br><span class="line">	caps-&gt;mtt_ba_pg_sz = <span class="number">0</span>;</span><br><span class="line">	caps-&gt;mtt_buf_pg_sz = <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//计算QPC的BT页面大小和Buffer页面大小，保证能够寻址全部QPC</span></span><br><span class="line">	calc_pg_sz(caps-&gt;num_qps, caps-&gt;qpc_sz, caps-&gt;qpc_hop_num,</span><br><span class="line">		   caps-&gt;qpc_bt_num, &amp;caps-&gt;qpc_buf_pg_sz, &amp;caps-&gt;qpc_ba_pg_sz,</span><br><span class="line">		   HEM_TYPE_QPC);</span><br><span class="line"></span><br><span class="line">	<span class="comment">//如果硬件支持QP流控，则计算SCCC对应的页面大小</span></span><br><span class="line">	<span class="keyword">if</span> (caps-&gt;flags &amp; HNS_ROCE_CAP_FLAG_QP_FLOW_CTRL)</span><br><span class="line">		calc_pg_sz(caps-&gt;num_qps, caps-&gt;sccc_sz, caps-&gt;sccc_hop_num,</span><br><span class="line">			   caps-&gt;sccc_bt_num, &amp;caps-&gt;sccc_buf_pg_sz,</span><br><span class="line">			   &amp;caps-&gt;sccc_ba_pg_sz, HEM_TYPE_SCCC);</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* CQ */</span></span><br><span class="line">	caps-&gt;cqc_ba_pg_sz = <span class="number">0</span>;</span><br><span class="line">	caps-&gt;cqc_buf_pg_sz = <span class="number">0</span>;</span><br><span class="line">	caps-&gt;cqc_timer_ba_pg_sz = <span class="number">0</span>;</span><br><span class="line">	caps-&gt;cqc_timer_buf_pg_sz = <span class="number">0</span>;</span><br><span class="line">	caps-&gt;cqe_ba_pg_sz = HNS_ROCE_BA_PG_SZ_SUPPORTED_256K;</span><br><span class="line">	caps-&gt;cqe_buf_pg_sz = <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//计算CQC的页面大小，保证能够寻址设备支持的全部CQC</span></span><br><span class="line">	calc_pg_sz(caps-&gt;num_cqs, caps-&gt;cqc_entry_sz, caps-&gt;cqc_hop_num,</span><br><span class="line">		   caps-&gt;cqc_bt_num, &amp;caps-&gt;cqc_buf_pg_sz, &amp;caps-&gt;cqc_ba_pg_sz,</span><br><span class="line">		   HEM_TYPE_CQC);</span><br><span class="line"></span><br><span class="line">	<span class="comment">//计算CQE Buffer相关的页面大小，保证能够寻址单个CQ支持的最大CQE数量</span></span><br><span class="line">	<span class="comment">//与CQC不同，这里根级BT表项数量为1</span></span><br><span class="line">	calc_pg_sz(caps-&gt;max_cqes, caps-&gt;cqe_sz, caps-&gt;cqe_hop_num,</span><br><span class="line">		   <span class="number">1</span>, &amp;caps-&gt;cqe_buf_pg_sz, &amp;caps-&gt;cqe_ba_pg_sz, HEM_TYPE_CQE);</span><br><span class="line"></span><br><span class="line">	<span class="comment">//如果硬件支持SRQ，则计算SRQC、SRQ WQE及IDX相关的页面大小</span></span><br><span class="line">	<span class="comment">/* SRQ */</span></span><br><span class="line">	<span class="keyword">if</span> (caps-&gt;flags &amp; HNS_ROCE_CAP_FLAG_SRQ) &#123;</span><br><span class="line">		caps-&gt;srqc_ba_pg_sz = <span class="number">0</span>;</span><br><span class="line">		caps-&gt;srqc_buf_pg_sz = <span class="number">0</span>;</span><br><span class="line">		caps-&gt;srqwqe_ba_pg_sz = <span class="number">0</span>;</span><br><span class="line">		caps-&gt;srqwqe_buf_pg_sz = <span class="number">0</span>;</span><br><span class="line">		caps-&gt;idx_ba_pg_sz = <span class="number">0</span>;</span><br><span class="line">		caps-&gt;idx_buf_pg_sz = <span class="number">0</span>;</span><br><span class="line">		calc_pg_sz(caps-&gt;num_srqs, caps-&gt;srqc_entry_sz,</span><br><span class="line">			   caps-&gt;srqc_hop_num, caps-&gt;srqc_bt_num,</span><br><span class="line">			   &amp;caps-&gt;srqc_buf_pg_sz, &amp;caps-&gt;srqc_ba_pg_sz,</span><br><span class="line">			   HEM_TYPE_SRQC);</span><br><span class="line">		calc_pg_sz(caps-&gt;num_srqwqe_segs, caps-&gt;mtt_entry_sz,</span><br><span class="line">			   caps-&gt;srqwqe_hop_num, <span class="number">1</span>, &amp;caps-&gt;srqwqe_buf_pg_sz,</span><br><span class="line">			   &amp;caps-&gt;srqwqe_ba_pg_sz, HEM_TYPE_SRQWQE);</span><br><span class="line">		calc_pg_sz(caps-&gt;num_idx_segs, caps-&gt;idx_entry_sz,</span><br><span class="line">			   caps-&gt;idx_hop_num, <span class="number">1</span>, &amp;caps-&gt;idx_buf_pg_sz,</span><br><span class="line">			   &amp;caps-&gt;idx_ba_pg_sz, HEM_TYPE_IDX);</span><br><span class="line">	&#125;</span><br><span class="line"></span><br><span class="line">	<span class="comment">/* GMV */</span></span><br><span class="line">	caps-&gt;gmv_ba_pg_sz = <span class="number">0</span>;</span><br><span class="line">	caps-&gt;gmv_buf_pg_sz = <span class="number">0</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>set_hem_page_size()</code> 由 <code>apply_func_caps()</code> 调用，主要负责设置和计算各类 RDMA 硬件资源的 BT 页面大小（<code>ba_pg_sz</code>）和 Buffer 页面大小（<code>buf_pg_sz</code>）。首先为 EQ、PBL、MTT 等资源设置默认页面大小，然后通过 <code>calc_pg_sz()</code>，根据资源数量、单个表项大小、寻址级数以及根级 BT 表项数量，计算 QPC、CQC、MTPT、SCCC、SRQC 等硬件上下文所需的页面大小，保证在有限的 BT 表项数量和寻址级数下能够覆盖所需的内存空间，这里有个问题<strong>为什么 CQ 需要动态计算 BT 页面大小，而 QP 不需要</strong>？。</p>
+<p>上述<code>calc_pg_sz()</code> 根据根级 BT 表项数量、寻址级数、默认页面大小及单个对象大小，计算当前地址转换结构能够寻址的最大对象数量，再根据实际需要支持的对象总数及 HEM 类型，确定需要增大的 BT 页面或 Buffer 页面，具体代码如下所示：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">static</span> <span class="type">void</span> <span class="title function_">calc_pg_sz</span><span class="params">(u32 obj_num, u32 obj_size, u32 hop_num, u32 ctx_bt_num,</span></span><br><span class="line"><span class="params">		       u32 *buf_page_size, u32 *bt_page_size, u32 hem_type)</span></span><br><span class="line">&#123;</span><br><span class="line">	u64 obj_per_chunk;</span><br><span class="line">	u64 bt_chunk_size = PAGE_SIZE;</span><br><span class="line">	u64 buf_chunk_size = PAGE_SIZE;</span><br><span class="line">	u64 obj_per_chunk_default = buf_chunk_size / obj_size;</span><br><span class="line"></span><br><span class="line">	*buf_page_size = <span class="number">0</span>;</span><br><span class="line">	*bt_page_size = <span class="number">0</span>;</span><br><span class="line">	<span class="comment">//obj_per_chunk 表示</span></span><br><span class="line">	<span class="comment">//在当前 BT 数量、寻址级数以及默认页大小的条件下</span></span><br><span class="line">	<span class="comment">// 整个地址转换结构最多能够寻址多少个对象</span></span><br><span class="line">	<span class="keyword">switch</span> (hop_num) &#123;</span><br><span class="line">	<span class="keyword">case</span> <span class="number">3</span>:</span><br><span class="line">		obj_per_chunk = ctx_bt_num * (bt_chunk_size / BA_BYTE_LEN) *</span><br><span class="line">				(bt_chunk_size / BA_BYTE_LEN) *</span><br><span class="line">				(bt_chunk_size / BA_BYTE_LEN) *</span><br><span class="line">				 obj_per_chunk_default;</span><br><span class="line">		<span class="keyword">break</span>;</span><br><span class="line">	<span class="keyword">case</span> <span class="number">2</span>:</span><br><span class="line">		obj_per_chunk = ctx_bt_num * (bt_chunk_size / BA_BYTE_LEN) *</span><br><span class="line">				(bt_chunk_size / BA_BYTE_LEN) *</span><br><span class="line">				 obj_per_chunk_default;</span><br><span class="line">		<span class="keyword">break</span>;</span><br><span class="line">	<span class="keyword">case</span> <span class="number">1</span>:</span><br><span class="line">		obj_per_chunk = ctx_bt_num * (bt_chunk_size / BA_BYTE_LEN) *</span><br><span class="line">				obj_per_chunk_default;</span><br><span class="line">		<span class="keyword">break</span>;</span><br><span class="line">	<span class="keyword">case</span> HNS_ROCE_HOP_NUM_0:</span><br><span class="line">		obj_per_chunk = ctx_bt_num * obj_per_chunk_default;</span><br><span class="line">		<span class="keyword">break</span>;</span><br><span class="line">	<span class="keyword">default</span>:</span><br><span class="line">		pr_err(<span class="string">&quot;table %u not support hop_num = %u!\n&quot;</span>, hem_type,</span><br><span class="line">		       hop_num);</span><br><span class="line">		<span class="keyword">return</span>;</span><br><span class="line">	&#125;</span><br><span class="line">	<span class="comment">//这里很关键，如果计算出来的结果没有大于设备支持的总数量，比如qpc 那就需要增大页面！</span></span><br><span class="line">	<span class="keyword">if</span> (hem_type &gt;= HEM_TYPE_MTT)</span><br><span class="line">		*bt_page_size = ilog2(DIV_ROUND_UP(obj_num, obj_per_chunk));</span><br><span class="line">	<span class="keyword">else</span></span><br><span class="line">		*buf_page_size = ilog2(DIV_ROUND_UP(obj_num, obj_per_chunk));</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>上述代码举个例子，以 QPC 为例，假设硬件支持 65536 个 QP，单个 QPC 大小为 512B，根级 BT 表项数量为 8，寻址级数为 1，默认 BT 和 Buffer 页面大小均为 4KB。由于每个 BT 表项占用 8B，因此一个 BT 页面可以存放 512 个地址，每个 Buffer 页面可以存放 8 个 QPC，那么默认情况下整个地址转换结构能够寻址 <code>8 × 512 × 8 = 32768</code> 个 QPC，无法覆盖硬件支持的 65536 个 QPC，因此需要将寻址容量扩大 2 倍。由于 QPC 属于硬件上下文类型，该函数选择增大 Buffer 页面而不是 BT 页面，最终计算得到 <code>qpc_buf_pg_sz = ilog2(65536 / 32768) = 1</code>，即将 Buffer 页面从 4KB 增大到 8KB，使最大寻址数量达到 <code>8 × 512 × 16 = 65536</code>，满足硬件资源的寻址需求。</p>
+<p>最后<code>hns_roce_v2_set_bt()</code> 通过 CMQ 将前面确定的 QPC、SRQC、CQC、MTPT、SCCC 等硬件上下文的 BT 页面大小、Buffer 页面大小及寻址级数配置给硬件，具体代码如下所示：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">static</span> <span class="type">int</span> <span class="title function_">hns_roce_v2_set_bt</span><span class="params">(<span class="keyword">struct</span> hns_roce_dev *hr_dev)</span></span><br><span class="line">&#123;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">hns_roce_cmq_desc</span> <span class="title">desc</span>;</span></span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">hns_roce_cmq_req</span> *<span class="title">req</span> =</span> (<span class="keyword">struct</span> hns_roce_cmq_req *)desc.data;</span><br><span class="line">	<span class="class"><span class="keyword">struct</span> <span class="title">hns_roce_caps</span> *<span class="title">caps</span> =</span> &amp;hr_dev-&gt;caps;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//初始化CMQ命令描述符，配置BT属性</span></span><br><span class="line">	hns_roce_cmq_setup_basic_desc(&amp;desc, HNS_ROCE_OPC_CFG_BT_ATTR, <span class="literal">false</span>);</span><br><span class="line"></span><br><span class="line">	<span class="comment">//配置QPC的BT页面大小、Buffer页面大小以及寻址级数</span></span><br><span class="line">	<span class="comment">//PG_SHIFT_OFFSET用于将软件页面大小编码转换为硬件页面大小编码</span></span><br><span class="line">	hr_reg_write(req, CFG_BT_ATTR_QPC_BA_PGSZ,</span><br><span class="line">		     caps-&gt;qpc_ba_pg_sz + PG_SHIFT_OFFSET);</span><br><span class="line">	hr_reg_write(req, CFG_BT_ATTR_QPC_BUF_PGSZ,</span><br><span class="line">		     caps-&gt;qpc_buf_pg_sz + PG_SHIFT_OFFSET);</span><br><span class="line">	hr_reg_write(req, CFG_BT_ATTR_QPC_HOPNUM,</span><br><span class="line">		     to_hr_hem_hopnum(caps-&gt;qpc_hop_num, caps-&gt;num_qps));</span><br><span class="line"></span><br><span class="line">	<span class="comment">//配置SRQC的寻址参数</span></span><br><span class="line">	hr_reg_write(req, CFG_BT_ATTR_SRQC_BA_PGSZ,</span><br><span class="line">		     caps-&gt;srqc_ba_pg_sz + PG_SHIFT_OFFSET);</span><br><span class="line">	hr_reg_write(req, CFG_BT_ATTR_SRQC_BUF_PGSZ,</span><br><span class="line">		     caps-&gt;srqc_buf_pg_sz + PG_SHIFT_OFFSET);</span><br><span class="line">	hr_reg_write(req, CFG_BT_ATTR_SRQC_HOPNUM,</span><br><span class="line">		     to_hr_hem_hopnum(caps-&gt;srqc_hop_num, caps-&gt;num_srqs));</span><br><span class="line"></span><br><span class="line">	<span class="comment">//配置CQC的寻址参数，注意这里不是CQE Buffer</span></span><br><span class="line">	hr_reg_write(req, CFG_BT_ATTR_CQC_BA_PGSZ,</span><br><span class="line">		     caps-&gt;cqc_ba_pg_sz + PG_SHIFT_OFFSET);</span><br><span class="line">	hr_reg_write(req, CFG_BT_ATTR_CQC_BUF_PGSZ,</span><br><span class="line">		     caps-&gt;cqc_buf_pg_sz + PG_SHIFT_OFFSET);</span><br><span class="line">	hr_reg_write(req, CFG_BT_ATTR_CQC_HOPNUM,</span><br><span class="line">		     to_hr_hem_hopnum(caps-&gt;cqc_hop_num, caps-&gt;num_cqs));</span><br><span class="line"></span><br><span class="line">	<span class="comment">//配置MTPT的寻址参数</span></span><br><span class="line">	hr_reg_write(req, CFG_BT_ATTR_MPT_BA_PGSZ,</span><br><span class="line">		     caps-&gt;mpt_ba_pg_sz + PG_SHIFT_OFFSET);</span><br><span class="line">	hr_reg_write(req, CFG_BT_ATTR_MPT_BUF_PGSZ,</span><br><span class="line">		     caps-&gt;mpt_buf_pg_sz + PG_SHIFT_OFFSET);</span><br><span class="line">	hr_reg_write(req, CFG_BT_ATTR_MPT_HOPNUM,</span><br><span class="line">		     to_hr_hem_hopnum(caps-&gt;mpt_hop_num, caps-&gt;num_mtpts));</span><br><span class="line"></span><br><span class="line">	<span class="comment">//配置SCCC拥塞控制上下文的寻址参数</span></span><br><span class="line">	hr_reg_write(req, CFG_BT_ATTR_SCCC_BA_PGSZ,</span><br><span class="line">		     caps-&gt;sccc_ba_pg_sz + PG_SHIFT_OFFSET);</span><br><span class="line">	hr_reg_write(req, CFG_BT_ATTR_SCCC_BUF_PGSZ,</span><br><span class="line">		     caps-&gt;sccc_buf_pg_sz + PG_SHIFT_OFFSET);</span><br><span class="line">	hr_reg_write(req, CFG_BT_ATTR_SCCC_HOPNUM,</span><br><span class="line">		     to_hr_hem_hopnum(caps-&gt;sccc_hop_num, caps-&gt;num_qps));</span><br><span class="line"></span><br><span class="line">	<span class="comment">//通过CMQ将上述配置下发给硬件</span></span><br><span class="line">	<span class="keyword">return</span> hns_roce_cmq_send(hr_dev, &amp;desc, <span class="number">1</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+
+    </div>
+
+    
+    
+    
+
+      <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/RDMA/" rel="tag"># RDMA</a>
+              <a href="/tags/RoCEv2/" rel="tag"># RoCEv2</a>
+          </div>
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/2026/12/16/cloud-network-basics/" rel="prev" title="云网络基础">
+      <i class="fa fa-chevron-left"></i> 云网络基础
+    </a></div>
+      <div class="post-nav-item"></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+
+
+          </div>
+          
+    <div class="comments" id="valine-comments"></div>
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">zhangm</p>
+  <div class="site-description" itemprop="description">协议栈源码学习</div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">151</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+            <a href="/categories/">
+          
+        <span class="site-state-item-count">9</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+          
+        <span class="site-state-item-count">39</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+
+        
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">zhangm</span>
+</div>
+  <div class="powered-by">由 <a href="https://hexo.io/" class="theme-link" rel="noopener" target="_blank">Hexo</a> & <a href="https://muse.theme-next.org/" class="theme-link" rel="noopener" target="_blank">NexT.Muse</a> 强力驱动
+  </div>
+
+        
+<div class="busuanzi-count">
+  <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <span class="post-meta-item" id="busuanzi_container_site_uv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="总访客量">
+        <span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="总访问量">
+        <span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+</div>
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+<script src="/js/bookmark.js"></script>
+
+
+
+
+  
+
+
+
+
+  
+<script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+  
+
+
+<script>
+NexT.utils.loadComments(document.querySelector('#valine-comments'), () => {
+  NexT.utils.getScript('//unpkg.com/valine/dist/Valine.min.js', () => {
+    var GUEST = ['nick', 'mail', 'link'];
+    var guest = 'nick';
+    guest = guest.split(',').filter(item => {
+      return GUEST.includes(item);
+    });
+    new Valine({
+      el         : '#valine-comments',
+      verify     : false,
+      notify     : true,
+      appId      : '1c6PW2umhmoCGypfQhPNnfLk-gzGzoHsz',
+      appKey     : 'nbVvMAfQXEdOeKD1tmvI3qrQ',
+      placeholder: "畅所欲言!",
+      avatar     : 'mm',
+      meta       : guest,
+      pageSize   : '10' || 10,
+      visitor    : false,
+      lang       : 'zh-cn' || 'zh-cn',
+      path       : location.pathname,
+      recordIP   : false,
+      serverURLs : 'https://1c6pw2um.lc-cn-n1-shared.com'
+    });
+  }, window.Valine);
+});
+</script>
+
+</body>
+</html>
